@@ -1,0 +1,1741 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>스마트폰 보안 수준 진단기</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans KR -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            background-color: #020617;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        .option-btn {
+            transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .option-btn:active {
+            transform: scale(0.985);
+        }
+        #pattern-pad-wrapper {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        /* 스크롤바 깔끔하게 처리 */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="min-h-[100dvh] flex flex-col justify-between bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 selection:bg-cyan-500 selection:text-white">
+
+    <!-- 상단 네비게이션 바 -->
+    <header class="sticky top-0 z-30 w-full bg-slate-950/85 backdrop-blur-md border-b border-slate-800/80">
+        <div class="w-full max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center space-x-2 min-w-0">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-cyan-400 flex items-center justify-center shadow-md shadow-indigo-500/30 shrink-0">
+                    <i class="fa-solid fa-shield-halved text-white text-sm"></i>
+                </div>
+                <div class="truncate">
+                    <span class="font-bold text-base tracking-tight text-white">CyberGuard</span>
+                    <span class="ml-1 px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-400 text-[10px] font-bold">MOBILE</span>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-1.5 shrink-0">
+                <button id="admin-records-btn" onclick="openRecordsModal()" class="hidden text-xs text-cyan-300 hover:text-white transition-colors py-1.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 flex items-center space-x-1.5 font-semibold">
+                    <i class="fa-solid fa-chart-simple text-[11px] text-cyan-400"></i>
+                    <span>기록함 (<span id="saved-count-badge">0</span>)</span>
+                </button>
+                <button id="restart-header-btn" onclick="resetQuiz()" class="hidden text-xs text-slate-300 hover:text-white transition-colors py-1.5 px-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80" title="처음으로">
+                    <i class="fa-solid fa-rotate-right"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨테이너 -->
+    <main class="w-full max-w-lg mx-auto px-4 py-5 flex-grow flex flex-col justify-center">
+
+        <!-- 1. 시작 화면 (Intro View) -->
+        <section id="intro-view" class="animate-slide-up space-y-5 my-auto">
+            <div class="text-center space-y-3">
+                <div class="relative mx-auto w-20 h-20 flex items-center justify-center">
+                    <div class="absolute inset-0 bg-indigo-500/20 rounded-full blur-xl"></div>
+                    <div class="relative w-16 h-16 rounded-2xl bg-gradient-to-b from-slate-800 to-slate-900 border border-slate-700 flex items-center justify-center shadow-xl">
+                        <i class="fa-solid fa-mobile-screen-button text-2xl text-cyan-400"></i>
+                        <div class="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-xl bg-indigo-600 flex items-center justify-center border-2 border-slate-950 shadow">
+                            <i class="fa-solid fa-lock text-white text-[10px]"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <span class="inline-block px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-semibold">
+                        스마트폰 & SNS 보안 자가진단
+                    </span>
+                    <h1 class="text-2xl sm:text-3xl font-black tracking-tight leading-snug text-white">
+                        내 휴대폰 보안은<br>
+                        <span class="bg-gradient-to-r from-cyan-400 to-indigo-400 bg-clip-text text-transparent">얼마나 안전할까?</span>
+                    </h1>
+                    <p class="text-slate-400 text-xs sm:text-sm leading-relaxed">
+                        10가지 보안 습관과 내 잠금 비밀번호 강도를 점검하고<br>
+                        점수를 기록해 나의 보안 성장을 확인해보세요!
+                    </p>
+                </div>
+            </div>
+
+            <!-- 이름 입력 카드 -->
+            <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-4 space-y-2 shadow-xl">
+                <label for="student-name-input" class="block text-xs font-bold text-cyan-400">
+                    <i class="fa-solid fa-user-pen mr-1.5"></i>이름 (예: 6학년 1반 홍길동)
+                </label>
+                <input type="text" id="student-name-input" maxlength="20" placeholder="이름 또는 학년/반/번호를 입력하세요"
+                    onkeydown="if(event.key==='Enter') startQuiz()"
+                    class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 focus:outline-none text-sm text-white placeholder-slate-500 transition-colors">
+                <p id="name-error-msg" class="hidden text-xs text-rose-400 font-medium pt-0.5">
+                    <i class="fa-solid fa-circle-exclamation mr-1"></i>결과 전송을 위해 이름을 먼저 입력해주세요!
+                </p>
+            </div>
+
+            <!-- 진단 요약 카드 -->
+            <div class="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-4 space-y-2.5">
+                <div class="flex items-center space-x-3 text-xs sm:text-sm text-slate-300">
+                    <div class="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center text-cyan-400 shrink-0">
+                        <i class="fa-solid fa-list-check text-xs"></i>
+                    </div>
+                    <span><strong>10가지</strong> 핵심 보안 습관 설문 (80점)</span>
+                </div>
+                <div class="flex items-center space-x-3 text-xs sm:text-sm text-slate-300">
+                    <div class="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center text-emerald-400 shrink-0">
+                        <i class="fa-solid fa-fingerprint text-xs"></i>
+                    </div>
+                    <span><strong>실전 잠금 테스트</strong> (생일 대조 · PIN/패턴 20점)</span>
+                </div>
+                <div class="flex items-center space-x-3 text-xs sm:text-sm text-slate-300">
+                    <div class="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center text-indigo-400 shrink-0">
+                        <i class="fa-solid fa-file-shield text-xs"></i>
+                    </div>
+                    <span><strong>맞춤형 보안 리포트</strong> (등급 산출 및 결과 파일 저장)</span>
+                </div>
+            </div>
+
+            <div class="space-y-2.5">
+                <button onclick="startQuiz()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 active:scale-[0.98] transition-all font-bold text-base text-white shadow-lg shadow-indigo-600/25 flex items-center justify-center space-x-2">
+                    <span>보안 테스트 시작하기</span>
+                    <i class="fa-solid fa-arrow-right text-sm"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. 설문 진행 화면 (Quiz View) -->
+        <section id="quiz-view" class="hidden space-y-4 my-auto">
+            <!-- 진행률 표시 바 -->
+            <div class="space-y-2">
+                <div class="flex justify-between items-center text-xs font-semibold">
+                    <span id="category-badge" class="px-2.5 py-1 rounded-lg bg-slate-800 text-cyan-400 border border-slate-700">기기 보안</span>
+                    <span class="text-slate-400">
+                        <span id="quiz-student-tag" class="text-indigo-300 font-bold mr-1.5"></span>
+                        STEP 1 • <strong id="current-q-num" class="text-white text-sm">1</strong> / <span id="total-q-num">10</span>
+                    </span>
+                </div>
+                <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-cyan-400 rounded-full transition-all duration-300 ease-out" style="width: 10%"></div>
+                </div>
+            </div>
+
+            <!-- 질문 카드 -->
+            <div id="question-card" class="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-5">
+                <div class="space-y-2.5">
+                    <div id="question-icon-wrap" class="w-11 h-11 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400 text-lg">
+                        <i id="question-icon" class="fa-solid fa-lock"></i>
+                    </div>
+                    <h2 id="question-text" class="text-lg sm:text-xl font-bold leading-snug text-white">
+                        질문 내용이 여기에 표시됩니다.
+                    </h2>
+                    <p id="question-subtext" class="text-xs text-slate-400 leading-relaxed">
+                        부가 설명 텍스트가 표시됩니다.
+                    </p>
+                </div>
+
+                <!-- 선택지 버튼 리스트 -->
+                <div id="options-container" class="space-y-2.5"></div>
+            </div>
+
+            <!-- 이전/다음 하단 네비게이션 -->
+            <div class="flex items-center justify-between pt-1">
+                <button id="prev-btn" onclick="prevQuestion()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white bg-slate-900 border border-slate-800 disabled:opacity-30 disabled:pointer-events-none transition-colors">
+                    <i class="fa-solid fa-chevron-left mr-1"></i>이전 문항
+                </button>
+                <span class="text-[11px] text-slate-500">선택 시 다음 문항으로 이동</span>
+            </div>
+        </section>
+
+        <!-- 2-2. 실전 잠금 보안성 테스트 화면 (Lock Test View) -->
+        <section id="lock-test-view" class="hidden animate-slide-up space-y-4 my-auto">
+            <div class="space-y-2">
+                <div class="flex justify-between items-center text-xs font-semibold">
+                    <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                        <i class="fa-solid fa-shield-keyhole mr-1"></i>실전 잠금 테스트
+                    </span>
+                    <span class="text-slate-400">FINAL STEP • <strong class="text-white text-sm">잠금 강도</strong></span>
+                </div>
+                <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+                    <div class="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full w-full"></div>
+                </div>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl space-y-4">
+                <div class="space-y-1">
+                    <h2 class="text-base sm:text-lg font-extrabold text-white">내 휴대폰 잠금 방식을 테스트해보세요</h2>
+                    <p class="text-[11px] sm:text-xs text-slate-400 leading-relaxed">
+                        실제 쓰는 방식과 비슷하게 입력해 보세요. <span class="text-cyan-400 font-medium">(비밀번호 원본은 절대 저장되지 않습니다)</span>
+                    </p>
+                </div>
+
+                <!-- 잠금 방식 탭 선택 -->
+                <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-950 rounded-2xl border border-slate-800">
+                    <button type="button" onclick="switchLockMode('pin4')" id="tab-pin4" class="py-2 rounded-xl text-xs font-bold transition-all bg-indigo-600 text-white shadow">
+                        4자리 숫자
+                    </button>
+                    <button type="button" onclick="switchLockMode('pin6')" id="tab-pin6" class="py-2 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white">
+                        6자리 숫자
+                    </button>
+                    <button type="button" onclick="switchLockMode('pattern')" id="tab-pattern" class="py-2 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white">
+                        패턴 (3×3)
+                    </button>
+                </div>
+
+                <!-- PIN 입력 UI (4자리 / 6자리 공용) -->
+                <div id="pin-input-area" class="space-y-3">
+                    <!-- 생년월일 입력 칸 -->
+                    <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="birthdate-input" class="text-[11px] font-bold text-amber-300">
+                                <i class="fa-solid fa-cake-candles mr-1"></i>내 생년월일 (6자리 또는 8자리)
+                            </label>
+                            <span class="text-[10px] text-slate-500">예: 140512 / 20140512</span>
+                        </div>
+                        <input type="tel" id="birthdate-input" maxlength="8" inputmode="numeric" placeholder="예: 140512 (생일 포함 시 감점 검사)"
+                            oninput="handleBirthdateChange(this)"
+                            class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-400 focus:outline-none text-xs text-white placeholder-slate-500 tracking-wider">
+                    </div>
+
+                    <!-- PIN 점 표시기 -->
+                    <div class="flex flex-col items-center space-y-1.5 py-1">
+                        <div id="pin-dots" class="flex items-center justify-center space-x-3 h-7"></div>
+                        <span id="pin-helper-text" class="text-[11px] text-slate-400">숫자 4자리를 입력하세요</span>
+                    </div>
+
+                    <!-- 숫자 키패드 -->
+                    <div class="grid grid-cols-3 gap-2 max-w-[270px] mx-auto">
+                        <button type="button" onclick="pressPinKey('1')" class="h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold text-white border border-slate-700/70 transition">1</button>
+                        <button type="button" onclick="pressPinKey('2')" class="h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold text-white border border-slate-700/70 transition">2</button>
+                        <button type="button" onclick="pressPinKey('3')" class="h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold text-white border border-slate-700/70 transition">3</button>
+                        <button type="button" onclick="pressPinKey('4')" class="h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold text-white border border-slate-700/70 transition">4</button>
+                        <button type="button" onclick="pressPinKey('5')" class="h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold text-white border border-slate-700/70 transition">5</button>
+                        <button type="button" onclick="pressPinKey('6')" class="h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold text-white border border-slate-700/70 transition">6</button>
+                        <button type="button" onclick="pressPinKey('7')" class="h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold text-white border border-slate-700/70 transition">7</button>
+                        <button type="button" onclick="pressPinKey('8')" class="h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold text-white border border-slate-700/70 transition">8</button>
+                        <button type="button" onclick="pressPinKey('9')" class="h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold text-white border border-slate-700/70 transition">9</button>
+                        <button type="button" onclick="clearPinInput()" class="h-12 rounded-2xl bg-slate-950 hover:bg-slate-800 active:scale-95 text-xs font-semibold text-slate-400 border border-slate-800 transition">초기화</button>
+                        <button type="button" onclick="pressPinKey('0')" class="h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-lg font-bold text-white border border-slate-700/70 transition">0</button>
+                        <button type="button" onclick="backspacePinKey()" class="h-12 rounded-2xl bg-slate-950 hover:bg-slate-800 active:scale-95 text-sm font-semibold text-slate-300 border border-slate-800 transition">
+                            <i class="fa-solid fa-delete-left"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 패턴 입력 UI (3x3 그리드) -->
+                <div id="pattern-input-area" class="hidden space-y-3">
+                    <div class="flex items-center justify-between px-1">
+                        <span id="pattern-helper-text" class="text-[11px] text-slate-400">점 4개 이상을 드래그해서 연결하세요</span>
+                        <button type="button" onclick="resetPattern()" class="text-[11px] text-cyan-400 hover:text-cyan-300 font-semibold">
+                            <i class="fa-solid fa-rotate-left mr-1"></i>다시 그리기
+                        </button>
+                    </div>
+
+                    <div id="pattern-pad-wrapper" class="relative w-60 h-60 mx-auto rounded-3xl bg-slate-950 border border-slate-800 flex items-center justify-center shadow-inner">
+                        <svg id="pattern-svg" viewBox="0 0 240 240" class="w-full h-full">
+                            <g id="pattern-lines"></g>
+                            <g id="pattern-nodes"></g>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- 실시간 채점 피드백 카드 -->
+                <div id="lock-live-feedback" class="hidden rounded-2xl p-3.5 border transition-all space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span id="lock-strength-badge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-md">보안 강도</span>
+                        <span id="lock-score-pill" class="text-xs font-bold text-white">0 / 20점</span>
+                    </div>
+                    <p id="lock-feedback-title" class="text-xs sm:text-sm font-bold text-white"></p>
+                    <p id="lock-feedback-desc" class="text-[11px] text-slate-300 leading-relaxed"></p>
+                </div>
+            </div>
+
+            <!-- 하단 완료 버튼 -->
+            <div class="flex items-center justify-between gap-2.5">
+                <button type="button" onclick="backToLastQuestion()" class="px-4 py-3.5 rounded-2xl text-xs font-semibold text-slate-300 hover:text-white bg-slate-900 border border-slate-800 shrink-0">
+                    <i class="fa-solid fa-chevron-left mr-1"></i>설문으로
+                </button>
+                <button type="button" id="finish-test-btn" onclick="calculateResult()" disabled class="flex-grow py-3.5 px-5 rounded-2xl bg-gradient-to-r from-indigo-600 to-cyan-600 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 text-white font-bold text-sm shadow-lg transition-all flex items-center justify-center space-x-2">
+                    <span>잠금 입력 후 결과 확인</span>
+                    <i class="fa-solid fa-chart-pie"></i>
+                </button>
+            </div>
+            <div class="text-center">
+                <button type="button" onclick="skipLockTest()" class="text-[11px] text-slate-500 hover:text-slate-300 underline">
+                    잠금을 전혀 사용하지 않음 (0점 처리 후 결과 보기)
+                </button>
+            </div>
+        </section>
+
+        <!-- 3. 결과 분석 화면 (Result View) -->
+        <section id="result-view" class="hidden animate-slide-up space-y-4 pb-6">
+            <!-- 등급 메인 카드 -->
+            <div id="grade-card" class="relative overflow-hidden rounded-3xl bg-slate-900 border border-slate-800 p-5 text-center shadow-2xl space-y-4">
+                <div id="grade-glow" class="absolute -top-20 left-1/2 -translate-x-1/2 w-56 h-56 rounded-full blur-3xl opacity-30 pointer-events-none bg-cyan-500"></div>
+
+                <div class="relative space-y-1">
+                    <div class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-slate-950/90 border border-slate-800 text-xs font-bold text-cyan-300 mb-1">
+                        <i class="fa-solid fa-user-check text-[11px]"></i>
+                        <span id="result-student-name">홍길동</span><span>님의 진단 결과</span>
+                    </div>
+                    <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-400">나의 스마트폰 보안 등급</p>
+                    <div class="flex items-center justify-center space-x-3 pt-1">
+                        <span id="grade-badge" class="text-6xl font-black tracking-tighter bg-gradient-to-br from-cyan-300 to-indigo-400 bg-clip-text text-transparent">S</span>
+                        <div class="text-left">
+                            <div id="grade-title" class="text-lg font-extrabold text-white">철통보안 마스터</div>
+                            <div class="text-sm font-semibold text-slate-400">총점 <span id="score-display" class="text-cyan-400 font-bold">95</span>점 / 100점</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 영역별 점수 요약 -->
+                <div class="relative grid grid-cols-2 gap-2.5 pt-1">
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 text-left">
+                        <div class="text-[11px] text-slate-400">보안 습관 설문</div>
+                        <div class="text-base font-extrabold text-white mt-0.5"><span id="survey-score-display">72</span><span class="text-xs font-normal text-slate-500"> / 80점</span></div>
+                    </div>
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 text-left">
+                        <div class="text-[11px] text-slate-400">잠금 암호 강도</div>
+                        <div class="text-base font-extrabold text-emerald-400 mt-0.5"><span id="lock-score-display">20</span><span class="text-xs font-normal text-slate-500"> / 20점</span></div>
+                    </div>
+                </div>
+
+                <div class="relative w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+                    <div id="score-bar" class="h-full bg-gradient-to-r from-cyan-400 to-indigo-500 rounded-full transition-all duration-1000 ease-out" style="width: 0%"></div>
+                </div>
+
+                <p id="grade-description" class="relative text-xs sm:text-sm text-slate-300 leading-relaxed bg-slate-950/70 rounded-2xl p-3.5 border border-slate-800/80">
+                    등급 상세 설명이 여기에 표시됩니다.
+                </p>
+            </div>
+
+            <!-- 실전 잠금 분석 요약 카드 -->
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 space-y-2.5 shadow-lg">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-sm text-white flex items-center space-x-2">
+                        <i class="fa-solid fa-key text-emerald-400"></i>
+                        <span>잠금 비밀번호 정밀 진단</span>
+                    </h3>
+                    <span id="result-lock-type-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">6자리 PIN</span>
+                </div>
+                <div id="result-lock-box" class="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-1">
+                    <div id="result-lock-headline" class="font-bold text-xs sm:text-sm text-white"></div>
+                    <p id="result-lock-detail" class="text-[11px] text-slate-400 leading-relaxed"></p>
+                </div>
+            </div>
+
+            <!-- 취약점 & 맞춤 보안 가이드 섹션 -->
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 space-y-3 shadow-lg">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-sm text-white flex items-center space-x-2">
+                        <i class="fa-solid fa-triangle-exclamation text-amber-400"></i>
+                        <span>보안 취약점 & 개선 가이드</span>
+                    </h3>
+                    <span id="weakness-count-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">0개 발견</span>
+                </div>
+
+                <div id="feedback-list" class="space-y-2.5"></div>
+            </div>
+
+            <!-- 하단 액션 버튼들 -->
+            <div class="space-y-2.5 pt-1">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="downloadSingleResultFile()" class="py-3.5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] transition-all font-bold text-xs sm:text-sm text-white shadow-lg shadow-emerald-600/20 flex items-center justify-center space-x-1.5">
+                        <i class="fa-solid fa-download"></i>
+                        <span>내 컴퓨터에 저장</span>
+                    </button>
+                    <button onclick="copyResult()" class="py-3.5 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-[0.98] transition-all font-bold text-xs sm:text-sm text-white border border-slate-700 flex items-center justify-center space-x-1.5">
+                        <i class="fa-solid fa-copy text-cyan-400"></i>
+                        <span>결과 복사하기</span>
+                    </button>
+                </div>
+                <button onclick="resetQuiz()" class="w-full py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] transition-all font-bold text-sm text-white shadow-lg shadow-indigo-600/25 flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span>처음으로 돌아가기</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 저장된 학생 기록 관리 & CSV 내보내기 모달 (관리자 모드 전용) -->
+    <div id="records-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-lg max-h-[88dvh] flex flex-col shadow-2xl overflow-hidden animate-fade-in">
+            <!-- 모달 헤더 -->
+            <div class="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between gap-2">
+                <div>
+                    <h3 class="font-bold text-base text-white flex items-center space-x-2">
+                        <i class="fa-solid fa-users-viewfinder text-cyan-400"></i>
+                        <span>저장된 진단 기록함</span>
+                    </h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">이 기기에 누적된 진단 결과를 엑셀(CSV)로 내려받을 수 있습니다.</p>
+                </div>
+                <button onclick="closeRecordsModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- 모달 본문 (기록 리스트) -->
+            <div id="records-list-container" class="p-4 overflow-y-auto space-y-2.5 flex-grow"></div>
+
+            <!-- 모달 푸터 -->
+            <div class="p-4 border-t border-slate-800 bg-slate-950/70 space-y-2">
+                <button onclick="exportAllRecordsToCSV()" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-lg flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-file-excel text-sm"></i>
+                    <span>전체 기록 엑셀(CSV)로 컴퓨터에 저장</span>
+                </button>
+                <div class="flex justify-between items-center px-1 pt-0.5">
+                    <span class="text-[11px] text-slate-500">1달 뒤 재검사 후 CSV로 비교해보세요!</span>
+                    <button id="clear-all-btn" onclick="handleClearAllRecords()" class="text-[11px] text-rose-400 hover:text-rose-300 underline">
+                        전체 기록 삭제
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 커스텀 알림 토스트 메시지 -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300 w-[90%] max-w-sm">
+        <div class="bg-slate-800/95 backdrop-blur-md text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-2xl border border-slate-700 flex items-center justify-center space-x-2 text-center">
+            <i class="fa-solid fa-circle-check text-cyan-400 shrink-0"></i>
+            <span id="toast-msg">알림 메시지</span>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 스마트폰 보안 설문 문항 데이터 (10문항)
+        // ==========================================
+        const quizData = [
+            {
+                id: 1,
+                category: '기기 잠금',
+                icon: 'fa-lock',
+                question: '휴대폰에 화면 잠금(비밀번호, 패턴, 지문 등)을 걸어놓았나요?',
+                subtext: '휴대폰을 잃어버렸을 때 내 사진과 개인정보를 지키는 첫 번째 방어선입니다.',
+                options: [
+                    { text: '지문·얼굴인식 + 6자리 이상 비밀번호를 사용한다', score: 10 },
+                    { text: '간단한 패턴이나 4자리 숫자로 잠가두었다', score: 6 },
+                    { text: '화면 잠금을 전혀 걸어놓지 않았다', score: 0 }
+                ],
+                adviceTitle: '강력한 화면 잠금 설정 필수',
+                adviceDesc: '잠금이 없거나 단순한 패턴은 분실 시 모든 계정이 뚫릴 수 있습니다. 생체인증과 6자리 이상 비밀번호를 함께 사용하세요.'
+            },
+            {
+                id: 2,
+                category: 'SNS 활동',
+                icon: 'fa-hashtag',
+                question: '인스타그램, 틱톡, 유튜브 등 SNS 계정을 어떻게 운영하고 있나요?',
+                subtext: '전체 공개 계정은 모르는 사람도 내 활동과 팔로워 정보를 모두 볼 수 있습니다.',
+                options: [
+                    { text: 'SNS를 하지 않거나, 계정을 [비공개]로 설정해 아는 친구만 받는다', score: 10 },
+                    { text: '계정은 [전체 공개]지만 게시물이나 댓글은 거의 올리지 않는다', score: 6 },
+                    { text: '계정이 [전체 공개]이고 누구나 내 게시물과 스토리를 볼 수 있다', score: 2 }
+                ],
+                adviceTitle: 'SNS 계정 비공개 전환 권장',
+                adviceDesc: '전체 공개 계정은 사칭 계정 제작이나 범죄 표적이 될 수 있습니다. 친한 친구와만 소통한다면 비공개 계정을 추천합니다.'
+            },
+            {
+                id: 3,
+                category: '개인정보 노출',
+                icon: 'fa-camera',
+                question: 'SNS(스토리·릴스·게시물 포함)에 내 얼굴이나 학교·집 주변 사진을 올린 적이 있나요?',
+                subtext: '교복 이름표, 아파트 단지, 자주 가는 카페 배경으로 거주지가 특정될 수 있습니다.',
+                options: [
+                    { text: '내 얼굴이나 위치가 드러나는 사진은 한 번도 올린 적 없다', score: 10 },
+                    { text: '가끔 올리지만 교복·위치 태그·배경 등은 꼼꼼히 가리고 올린다', score: 6 },
+                    { text: '얼굴, 교복, 학교/동네 위치를 가리지 않고 자주 올린다', score: 1 }
+                ],
+                adviceTitle: '사진 속 배경과 위치 정보 주의',
+                adviceDesc: '사진 한 장의 교복 명찰, 창밖 풍경, 위치 태그만으로도 사는 곳과 학교가 쉽게 노출됩니다. 업로드 전 배경을 꼭 확인하세요.'
+            },
+            {
+                id: 4,
+                category: '타인 프라이버시',
+                icon: 'fa-user-shield',
+                question: '친구의 사진이나 영상을 허락 없이 단톡방에 보내거나 SNS에 올린 적이 있나요?',
+                subtext: '장난이라도 동의 없는 타인 사진 유포는 초상권 침해 및 디지털 학교폭력이 될 수 있습니다.',
+                options: [
+                    { text: '절대 없다. 항상 친구에게 먼저 허락을 구한다', score: 10 },
+                    { text: '친한 친구끼리 웃긴 엽사(굴욕사진)를 단톡방에 보낸 적이 있다', score: 3 },
+                    { text: '허락 없이 SNS 스토리나 릴스에 올린 적이 있다', score: 0 }
+                ],
+                adviceTitle: '타인의 초상권 존중하기',
+                adviceDesc: '아무리 친한 친구라도 허락 없이 찍거나 공유한 사진은 큰 상처와 법적 문제가 될 수 있습니다. 올리기 전 반드시 동의를 구하세요.'
+            },
+            {
+                id: 5,
+                category: '비밀번호 관리',
+                icon: 'fa-key',
+                question: '여러 앱과 사이트에서 비밀번호를 어떻게 관리하고 있나요?',
+                subtext: '한 곳에서 비밀번호가 유출되면 다른 사이트 계정까지 연쇄적으로 해킹당합니다.',
+                options: [
+                    { text: '주요 계정마다 서로 다른 복잡한 비밀번호를 사용한다', score: 10 },
+                    { text: '2~3가지 비밀번호를 조금씩 바꿔가며 돌려쓴다', score: 5 },
+                    { text: '거의 모든 사이트에서 똑같은 비밀번호 하나만 사용한다', score: 1 }
+                ],
+                adviceTitle: '사이트별 비밀번호 다르게 설정',
+                adviceDesc: '동일한 비밀번호 재사용은 해킹의 주원인입니다. 최소한 메일·SNS·게임 계정은 서로 다른 비밀번호를 사용하세요.'
+            },
+            {
+                id: 6,
+                category: '계정 보안',
+                icon: 'fa-shield-halved',
+                question: '인스타, 카톡, 구글 등 주요 계정에 [2단계 인증]이 켜져 있나요?',
+                subtext: '비밀번호를 해커가 알아내더라도 내 휴대폰 인증 없이는 로그인을 막아주는 기능입니다.',
+                options: [
+                    { text: '주요 계정에 2단계 인증(OTP/문자 인증)을 설정해 두었다', score: 10 },
+                    { text: '일부 앱에만 켜져 있거나 잘 모르겠다', score: 5 },
+                    { text: '2단계 인증을 전혀 사용하지 않는다', score: 1 }
+                ],
+                adviceTitle: '2단계 인증(2FA) 활성화하기',
+                adviceDesc: '설정 메뉴에서 2단계 인증만 켜두어도 계정 해킹 위험을 99% 이상 막을 수 있습니다. 지금 바로 주요 앱에서 켜보세요.'
+            },
+            {
+                id: 7,
+                category: '스미싱·피싱',
+                icon: 'fa-envelope-open-text',
+                question: '모르는 번호나 친구 계정으로 온 수상한 인터넷 링크(URL)를 어떻게 처리하나요?',
+                subtext: '해킹당한 친구 계정으로 "이거 너 사진 아니야?"라며 악성 링크를 보내는 수법이 많습니다.',
+                options: [
+                    { text: '출처가 불분명한 링크는 절대 누르지 않고 바로 삭제한다', score: 10 },
+                    { text: '궁금해서 눌러본 적은 있지만 개인정보는 입력하지 않았다', score: 5 },
+                    { text: '호기심에 링크를 누르거나 아이디·비밀번호를 입력한 적이 있다', score: 0 }
+                ],
+                adviceTitle: '의심스러운 링크 클릭 금지',
+                adviceDesc: '링크를 누르는 것만으로 악성 앱이 설치되거나 가짜 로그인 창으로 유도될 수 있습니다. 친구가 보냈더라도 이상하면 전화로 확인하세요.'
+            },
+            {
+                id: 8,
+                category: '앱 설치·권한',
+                icon: 'fa-download',
+                question: '게임 아이템이나 무료 앱을 받기 위해 공식 스토어 외 사이트에서 파일을 받은 적 있나요?',
+                subtext: '비공식 APK 설치 파일에는 휴대폰 정보를 훔치는 악성코드가 숨어있는 경우가 많습니다.',
+                options: [
+                    { text: '항상 구글 플레이스토어·앱스토어 공식 마켓만 이용한다', score: 10 },
+                    { text: '웹사이트에서 설치 파일을 받아보려다 경고창이 떠서 멈췄다', score: 5 },
+                    { text: '출처를 알 수 없는 설치 파일(APK 등)을 받아 설치한 적이 있다', score: 0 }
+                ],
+                adviceTitle: '공식 앱 스토어만 이용하기',
+                adviceDesc: '"무료 버그판", "무료 재화" 등을 미끼로 배포되는 파일은 대부분 악성코드입니다. 반드시 공식 스토어에서만 앱을 다운로드하세요.'
+            },
+            {
+                id: 9,
+                category: '소프트웨어 업데이트',
+                icon: 'fa-arrows-rotate',
+                question: '휴대폰 운영체제(iOS/안드로이드)와 앱 업데이트 알림이 뜨면 어떻게 하나요?',
+                subtext: '업데이트에는 새로 발견된 해킹 보안 취약점을 막아주는 중요한 패치가 포함됩니다.',
+                options: [
+                    { text: '업데이트 알림이 뜨면 미루지 않고 바로 최신 버전으로 유지한다', score: 10 },
+                    { text: '귀찮아서 나중에 하다가 한참 뒤에 업데이트한다', score: 5 },
+                    { text: '업데이트 알림을 계속 무시하고 옛날 버전을 그대로 쓴다', score: 1 }
+                ],
+                adviceTitle: '보안 업데이트 최신 상태 유지',
+                adviceDesc: '구버전 소프트웨어는 이미 알려진 보안 구멍이 그대로 열려 있는 것과 같습니다. 자동 업데이트 기능을 켜두는 것이 좋습니다.'
+            },
+            {
+                id: 10,
+                category: '네트워크 보안',
+                icon: 'fa-wifi',
+                question: '카페, 지하철, 식당 등에서 비밀번호 없는 무료 공용 와이파이(Wi-Fi)를 쓸 때 어떻게 하나요?',
+                subtext: '비밀번호가 없는 개방형 와이파이는 해커가 통신 내용을 가로채기 매우 쉽습니다.',
+                options: [
+                    { text: '비밀번호 없는 공용 와이파이는 피하고 개인 데이터(LTE/5G)를 쓴다', score: 10 },
+                    { text: '공용 와이파이를 쓰지만 로그인이나 결제는 하지 않는다', score: 6 },
+                    { text: '비밀번호 없는 와이파이에 연결해 로그인·쇼핑·SNS를 자유롭게 쓴다', score: 1 }
+                ],
+                adviceTitle: '개방형 공용 와이파이 주의',
+                adviceDesc: '자물쇠 표시(암호화)가 없는 공용 와이파이에서는 중요한 로그인이나 개인정보 입력을 피하고 모바일 데이터를 사용하세요.'
+            }
+        ];
+
+        // ==========================================
+        // 2. 저장소 설정 (GitHub Pages 단독 실행 최적화)
+        // ==========================================
+        const LOCAL_STORAGE_KEY = 'cyberguard_student_records_v2';
+
+        function checkAdminMode() {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('admin') === '1') {
+                const adminBtn = document.getElementById('admin-records-btn');
+                if (adminBtn) adminBtn.classList.remove('hidden');
+            }
+        }
+
+        // ==========================================
+        // 3. 앱 상태 관리 및 화면 전환
+        // ==========================================
+        let currentIdx = 0;
+        let userAnswers = new Array(quizData.length).fill(null);
+        let studentName = '';
+        let studentBirthdate = '';
+
+        let lockMode = 'pin4';
+        let currentPin = '';
+        let patternNodes = [];
+        let isDrawingPattern = false;
+        let currentPointerPos = null;
+        let lockEvaluation = {
+            tested: false,
+            modeLabel: '잠금 미사용',
+            score: 0,
+            level: '위험',
+            headline: '화면 잠금을 사용하지 않음',
+            detail: '잠금이 전혀 없어 분실 시 모든 사진과 계정이 즉시 노출됩니다.',
+            isWeak: true
+        };
+
+        const introView = document.getElementById('intro-view');
+        const quizView = document.getElementById('quiz-view');
+        const lockTestView = document.getElementById('lock-test-view');
+        const resultView = document.getElementById('result-view');
+        const restartHeaderBtn = document.getElementById('restart-header-btn');
+
+        window.addEventListener('DOMContentLoaded', () => {
+            checkAdminMode();
+            updateSavedCountBadge();
+        });
+
+        window.startQuiz = function() {
+            const nameInput = document.getElementById('student-name-input');
+            const errorMsg = document.getElementById('name-error-msg');
+            const trimmedName = nameInput.value.trim();
+
+            if (!trimmedName) {
+                errorMsg.classList.remove('hidden');
+                nameInput.focus();
+                nameInput.classList.add('border-rose-500');
+                return;
+            }
+
+            errorMsg.classList.add('hidden');
+            nameInput.classList.remove('border-rose-500');
+            studentName = trimmedName;
+
+            currentIdx = 0;
+            userAnswers.fill(null);
+            resetLockState();
+
+            document.getElementById('quiz-student-tag').textContent = `[${studentName}]`;
+            introView.classList.add('hidden');
+            lockTestView.classList.add('hidden');
+            resultView.classList.add('hidden');
+            quizView.classList.remove('hidden');
+            restartHeaderBtn.classList.remove('hidden');
+
+            renderQuestion();
+        };
+
+        function renderQuestion() {
+            const q = quizData[currentIdx];
+            const total = quizData.length;
+
+            document.getElementById('category-badge').textContent = q.category;
+            document.getElementById('current-q-num').textContent = currentIdx + 1;
+            document.getElementById('total-q-num').textContent = total;
+            document.getElementById('progress-bar').style.width = `${((currentIdx + 1) / total) * 100}%`;
+
+            document.getElementById('question-icon').className = `fa-solid ${q.icon}`;
+            document.getElementById('question-text').textContent = q.question;
+            document.getElementById('question-subtext').textContent = q.subtext;
+
+            const card = document.getElementById('question-card');
+            card.classList.remove('animate-slide-up');
+            void card.offsetWidth;
+            card.classList.add('animate-slide-up');
+
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            q.options.forEach((opt, optIdx) => {
+                const isSelected = userAnswers[currentIdx] === optIdx;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `option-btn w-full text-left p-3.5 sm:p-4 rounded-2xl border flex items-center justify-between space-x-3 ${
+                    isSelected
+                        ? 'bg-indigo-600/20 border-cyan-400 text-white shadow-md shadow-cyan-500/10'
+                        : 'bg-slate-950/75 border-slate-800 hover:border-slate-700 hover:bg-slate-800/60 text-slate-200'
+                }`;
+
+                btn.innerHTML = `
+                    <span class="text-xs sm:text-sm font-medium leading-snug">${opt.text}</span>
+                    <span class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 border ${
+                        isSelected ? 'bg-cyan-400 border-cyan-400 text-slate-950' : 'border-slate-700 text-transparent'
+                    }">
+                        <i class="fa-solid fa-check text-xs"></i>
+                    </span>
+                `;
+
+                btn.onclick = () => selectOption(optIdx);
+                optionsContainer.appendChild(btn);
+            });
+
+            document.getElementById('prev-btn').disabled = currentIdx === 0;
+        }
+
+        function selectOption(optIdx) {
+            userAnswers[currentIdx] = optIdx;
+            renderQuestion();
+
+            setTimeout(() => {
+                if (currentIdx < quizData.length - 1) {
+                    currentIdx++;
+                    renderQuestion();
+                } else {
+                    openLockTest();
+                }
+            }, 220);
+        }
+
+        window.prevQuestion = function() {
+            if (currentIdx > 0) {
+                currentIdx--;
+                renderQuestion();
+            }
+        };
+
+        // ==========================================
+        // 4. 실전 잠금 보안성 테스트 로직 (PIN 4/6자리 + 생일대조 + 3x3 패턴)
+        // ==========================================
+        function resetLockState() {
+            lockMode = 'pin4';
+            currentPin = '';
+            studentBirthdate = '';
+            const birthInput = document.getElementById('birthdate-input');
+            if (birthInput) birthInput.value = '';
+            patternNodes = [];
+            isDrawingPattern = false;
+            currentPointerPos = null;
+            lockEvaluation = {
+                tested: false,
+                modeLabel: '잠금 미사용',
+                score: 0,
+                level: '위험',
+                headline: '화면 잠금을 사용하지 않음',
+                detail: '잠금이 전혀 없어 분실 시 모든 사진과 계정이 즉시 노출됩니다.',
+                isWeak: true
+            };
+        }
+
+        window.handleBirthdateChange = function(inputEl) {
+            inputEl.value = inputEl.value.replace(/[^0-9]/g, '');
+            studentBirthdate = inputEl.value;
+            const targetLen = lockMode === 'pin4' ? 4 : 6;
+            if ((lockMode === 'pin4' || lockMode === 'pin6') && currentPin.length === targetLen) {
+                evaluatePinSecurity(currentPin, targetLen);
+            }
+        };
+
+        function openLockTest() {
+            quizView.classList.add('hidden');
+            lockTestView.classList.remove('hidden');
+            switchLockMode(lockMode);
+        }
+
+        window.backToLastQuestion = function() {
+            lockTestView.classList.add('hidden');
+            quizView.classList.remove('hidden');
+            currentIdx = quizData.length - 1;
+            renderQuestion();
+        };
+
+        window.switchLockMode = function(mode) {
+            lockMode = mode;
+            currentPin = '';
+            patternNodes = [];
+            isDrawingPattern = false;
+            currentPointerPos = null;
+
+            ['pin4', 'pin6', 'pattern'].forEach(m => {
+                const tab = document.getElementById(`tab-${m}`);
+                if (m === mode) {
+                    tab.className = 'py-2 rounded-xl text-xs font-bold transition-all bg-indigo-600 text-white shadow';
+                } else {
+                    tab.className = 'py-2 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white';
+                }
+            });
+
+            document.getElementById('lock-live-feedback').classList.add('hidden');
+            const finishBtn = document.getElementById('finish-test-btn');
+            finishBtn.disabled = true;
+            finishBtn.innerHTML = '<span>잠금 입력 후 결과 확인</span><i class="fa-solid fa-chart-pie"></i>';
+
+            if (mode === 'pin4' || mode === 'pin6') {
+                document.getElementById('pin-input-area').classList.remove('hidden');
+                document.getElementById('pattern-input-area').classList.add('hidden');
+                const targetLen = mode === 'pin4' ? 4 : 6;
+                document.getElementById('pin-helper-text').textContent = `숫자 ${targetLen}자리를 입력하세요`;
+                renderPinDots();
+            } else {
+                document.getElementById('pin-input-area').classList.add('hidden');
+                document.getElementById('pattern-input-area').classList.remove('hidden');
+                document.getElementById('pattern-helper-text').textContent = '점 4개 이상을 드래그해서 연결하세요';
+                initPatternPad();
+            }
+        };
+
+        function renderPinDots() {
+            const targetLen = lockMode === 'pin4' ? 4 : 6;
+            const dotsWrap = document.getElementById('pin-dots');
+            dotsWrap.innerHTML = '';
+            for (let i = 0; i < targetLen; i++) {
+                const filled = i < currentPin.length;
+                const dot = document.createElement('div');
+                dot.className = `w-3.5 h-3.5 rounded-full transition-all duration-150 ${
+                    filled
+                        ? 'bg-cyan-400 scale-110 shadow-md shadow-cyan-400/50'
+                        : 'bg-slate-800 border border-slate-600'
+                }`;
+                dotsWrap.appendChild(dot);
+            }
+        }
+
+        window.pressPinKey = function(digit) {
+            const targetLen = lockMode === 'pin4' ? 4 : 6;
+            if (currentPin.length >= targetLen) {
+                currentPin = '';
+                document.getElementById('lock-live-feedback').classList.add('hidden');
+                document.getElementById('finish-test-btn').disabled = true;
+            }
+            currentPin += digit;
+            renderPinDots();
+
+            if (currentPin.length === targetLen) {
+                evaluatePinSecurity(currentPin, targetLen);
+            }
+        };
+
+        window.backspacePinKey = function() {
+            if (currentPin.length > 0) {
+                currentPin = currentPin.slice(0, -1);
+                renderPinDots();
+                document.getElementById('lock-live-feedback').classList.add('hidden');
+                const finishBtn = document.getElementById('finish-test-btn');
+                finishBtn.disabled = true;
+                finishBtn.innerHTML = '<span>잠금 입력 후 결과 확인</span><i class="fa-solid fa-chart-pie"></i>';
+            }
+        };
+
+        window.clearPinInput = function() {
+            currentPin = '';
+            renderPinDots();
+            document.getElementById('lock-live-feedback').classList.add('hidden');
+            const finishBtn = document.getElementById('finish-test-btn');
+            finishBtn.disabled = true;
+            finishBtn.innerHTML = '<span>잠금 입력 후 결과 확인</span><i class="fa-solid fa-chart-pie"></i>';
+        };
+
+        function evaluatePinSecurity(pin, length) {
+            const uniqueDigits = new Set(pin.split('')).size;
+            const commonPins4 = ['0000', '1111', '2222', '3333', '4444', '5555', '6666', '7777', '8888', '9999', '1234', '4321', '1212', '1004', '2580', '0852', '1122', '0007', '1357', '2468', '9876', '5678'];
+            const commonPins6 = ['000000', '111111', '123456', '654321', '123123', '112233', '159753', '258025', '000001', '100410', '777777', '888888', '999999'];
+
+            let isSequential = true;
+            const diff1 = parseInt(pin[1]) - parseInt(pin[0]);
+            if (Math.abs(diff1) === 1) {
+                for (let i = 2; i < pin.length; i++) {
+                    if (parseInt(pin[i]) - parseInt(pin[i - 1]) !== diff1) {
+                        isSequential = false;
+                        break;
+                    }
+                }
+            } else {
+                isSequential = false;
+            }
+
+            const birthCheck = checkBirthdateSimilarity(pin, studentBirthdate);
+            const startsWithYear = /^(19\d{2}|20[0-2]\d)/.test(pin);
+            const looksLikeBirthday4 = length === 4 && /^(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])$/.test(pin);
+
+            let score = 0;
+            let level = '';
+            let headline = '';
+            let detail = '';
+            let isWeak = false;
+
+            if (birthCheck.matched) {
+                score = birthCheck.exact ? 2 : 5;
+                level = '매우 위험 (생일 일치)';
+                headline = `생년월일(${studentBirthdate})과 ${birthCheck.exact ? '똑같은' : '비슷한'} 비밀번호!`;
+                detail = `${birthCheck.reason} 친구나 해커가 생일을 알면 가장 먼저 눌러보는 번호이므로 즉시 다른 숫자로 바꿔야 합니다.`;
+                isWeak = true;
+            } else if (length === 4) {
+                if (commonPins4.includes(pin) || uniqueDigits === 1 || isSequential) {
+                    score = 3;
+                    level = '매우 위험';
+                    headline = '해커가 1초 만에 푸는 최악의 4자리 조합';
+                    detail = '전 세계에서 가장 많이 쓰이는 뻔한 숫자 배열이거나 반복 숫자입니다. 타인이 몇 번만 시도해도 바로 열립니다.';
+                    isWeak = true;
+                } else if (uniqueDigits === 2 || startsWithYear || looksLikeBirthday4) {
+                    score = 7;
+                    level = '취약';
+                    headline = '추측하기 쉬운 4자리 숫자 조합';
+                    detail = '숫자 종류가 2개뿐이거나 생일·출생연도로 유추 가능한 패턴입니다. 6자리 비밀번호로 변경하는 것을 권장합니다.';
+                    isWeak = true;
+                } else {
+                    score = 13;
+                    level = '보통 (양호)';
+                    headline = '무작위 4자리 조합이지만 자릿수 한계가 있음';
+                    detail = '뻔한 패턴과 생년월일은 피했지만 4자리 숫자는 총 1만 가지 경우의 수뿐입니다. 6자리로 늘리면 보안이 훨씬 강해집니다.';
+                    isWeak = false;
+                }
+            } else {
+                if (commonPins6.includes(pin) || uniqueDigits === 1 || isSequential) {
+                    score = 5;
+                    level = '매우 위험';
+                    headline = '6자리지만 너무 뻔한 숫자 배열';
+                    detail = '자릿수는 6자리로 잘 선택하셨지만, 연속 숫자나 동일 숫자 반복은 해킹 사전 공격에서 1순위로 뚫립니다.';
+                    isWeak = true;
+                } else if (uniqueDigits <= 2 || startsWithYear) {
+                    score = 12;
+                    level = '주의';
+                    headline = '연도/반복 패턴이 포함된 6자리 조합';
+                    detail = '출생연도(19xx/20xx)나 특정 숫자 반복이 포함되어 있습니다. 서로 연관 없는 불규칙한 숫자 4종류 이상을 섞어보세요.';
+                    isWeak = true;
+                } else if (uniqueDigits === 3) {
+                    score = 17;
+                    level = '안전';
+                    headline = '안전한 6자리 비밀번호 조합';
+                    detail = '100만 가지 경우의 수를 가진 6자리 조합으로 무차별 대입 공격에 강합니다. 숫자 종류를 1개만 더 늘리면 완벽합니다.';
+                    isWeak = false;
+                } else {
+                    score = 20;
+                    level = '철통보안';
+                    headline = '최고 수준의 6자리 무작위 비밀번호!';
+                    detail = '생년월일과 무관하고 4가지 이상의 불규칙한 숫자가 조합된 6자리 PIN으로, 타인이 유추하기 매우 어렵습니다.';
+                    isWeak = false;
+                }
+            }
+
+            lockEvaluation = {
+                tested: true,
+                modeLabel: `${length}자리 PIN`,
+                score,
+                level,
+                headline,
+                detail,
+                isWeak
+            };
+
+            updateLockLiveFeedback();
+        }
+
+        function checkBirthdateSimilarity(pin, birth) {
+            const cleanBirth = (birth || '').replace(/[^0-9]/g, '');
+            if (cleanBirth.length < 4) {
+                return { matched: false, exact: false, reason: '' };
+            }
+
+            const tokens = new Set();
+            if (cleanBirth.length === 8) {
+                const yyyy = cleanBirth.slice(0, 4);
+                const yy = cleanBirth.slice(2, 4);
+                const mmdd = cleanBirth.slice(4, 8);
+                const yymmdd = cleanBirth.slice(2, 8);
+                const yyyymm = cleanBirth.slice(0, 6);
+                tokens.add(yyyy);
+                tokens.add(mmdd);
+                tokens.add(yymmdd);
+                tokens.add(yyyymm);
+                tokens.add(yy + mmdd.slice(0, 2));
+            } else if (cleanBirth.length === 6) {
+                const yy = cleanBirth.slice(0, 2);
+                const mmdd = cleanBirth.slice(2, 6);
+                const yymm = cleanBirth.slice(0, 4);
+                tokens.add(cleanBirth);
+                tokens.add(mmdd);
+                tokens.add(yymm);
+                tokens.add('20' + yy);
+                tokens.add('19' + yy);
+            } else {
+                tokens.add(cleanBirth);
+            }
+
+            if (tokens.has(pin)) {
+                return {
+                    matched: true,
+                    exact: true,
+                    reason: `비밀번호가 생년월일 정보(${pin})와 정확히 일치합니다.`
+                };
+            }
+
+            for (const token of tokens) {
+                if (token.length >= 4 && pin.includes(token)) {
+                    return {
+                        matched: true,
+                        exact: false,
+                        reason: `비밀번호 안에 생년월일 숫자(${token})가 그대로 포함되어 있습니다.`
+                    };
+                }
+            }
+
+            return { matched: false, exact: false, reason: '' };
+        }
+
+        // ==========================================
+        // 5. 3x3 패턴 그리드 터치/마우스 구현 및 채점
+        // ==========================================
+        const nodeCoords = [
+            { id: 0, x: 45, y: 45 },  { id: 1, x: 120, y: 45 },  { id: 2, x: 195, y: 45 },
+            { id: 3, x: 45, y: 120 }, { id: 4, x: 120, y: 120 }, { id: 5, x: 195, y: 120 },
+            { id: 6, x: 45, y: 195 }, { id: 7, x: 120, y: 195 }, { id: 8, x: 195, y: 195 }
+        ];
+
+        function initPatternPad() {
+            patternNodes = [];
+            isDrawingPattern = false;
+            currentPointerPos = null;
+            renderPatternSvg();
+
+            const wrapper = document.getElementById('pattern-pad-wrapper');
+            wrapper.onpointerdown = (e) => {
+                e.preventDefault();
+                wrapper.setPointerCapture(e.pointerId);
+                patternNodes = [];
+                isDrawingPattern = true;
+                document.getElementById('lock-live-feedback').classList.add('hidden');
+                const finishBtn = document.getElementById('finish-test-btn');
+                finishBtn.disabled = true;
+                finishBtn.innerHTML = '<span>잠금 입력 후 결과 확인</span><i class="fa-solid fa-chart-pie"></i>';
+                handlePatternPointerMove(e);
+            };
+            wrapper.onpointermove = (e) => {
+                if (!isDrawingPattern) return;
+                e.preventDefault();
+                handlePatternPointerMove(e);
+            };
+            wrapper.onpointerup = (e) => {
+                if (!isDrawingPattern) return;
+                isDrawingPattern = false;
+                currentPointerPos = null;
+                renderPatternSvg();
+                finalizePatternInput();
+            };
+        }
+
+        function getSvgCoords(clientX, clientY) {
+            const svg = document.getElementById('pattern-svg');
+            const rect = svg.getBoundingClientRect();
+            return {
+                x: ((clientX - rect.left) / rect.width) * 240,
+                y: ((clientY - rect.top) / rect.height) * 240
+            };
+        }
+
+        function getMiddleNode(a, b) {
+            const r1 = Math.floor(a / 3), c1 = a % 3;
+            const r2 = Math.floor(b / 3), c2 = b % 3;
+            if ((r1 + r2) % 2 === 0 && (c1 + c2) % 2 === 0) {
+                const mid = ((r1 + r2) / 2) * 3 + ((c1 + c2) / 2);
+                if (mid !== a && mid !== b) return mid;
+            }
+            return null;
+        }
+
+        function handlePatternPointerMove(e) {
+            const pos = getSvgCoords(e.clientX, e.clientY);
+            currentPointerPos = pos;
+
+            for (const node of nodeCoords) {
+                const dist = Math.hypot(pos.x - node.x, pos.y - node.y);
+                if (dist < 26 && !patternNodes.includes(node.id)) {
+                    if (patternNodes.length > 0) {
+                        const prevId = patternNodes[patternNodes.length - 1];
+                        const midId = getMiddleNode(prevId, node.id);
+                        if (midId !== null && !patternNodes.includes(midId)) {
+                            patternNodes.push(midId);
+                        }
+                    }
+                    patternNodes.push(node.id);
+                }
+            }
+            renderPatternSvg();
+        }
+
+        function renderPatternSvg() {
+            const linesGroup = document.getElementById('pattern-lines');
+            const nodesGroup = document.getElementById('pattern-nodes');
+            if (!linesGroup || !nodesGroup) return;
+
+            linesGroup.innerHTML = '';
+            nodesGroup.innerHTML = '';
+
+            for (let i = 0; i < patternNodes.length - 1; i++) {
+                const p1 = nodeCoords[patternNodes[i]];
+                const p2 = nodeCoords[patternNodes[i + 1]];
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', p1.x);
+                line.setAttribute('y1', p1.y);
+                line.setAttribute('x2', p2.x);
+                line.setAttribute('y2', p2.y);
+                line.setAttribute('stroke', '#22d3ee');
+                line.setAttribute('stroke-width', '5');
+                line.setAttribute('stroke-linecap', 'round');
+                linesGroup.appendChild(line);
+            }
+
+            if (isDrawingPattern && patternNodes.length > 0 && currentPointerPos) {
+                const last = nodeCoords[patternNodes[patternNodes.length - 1]];
+                const activeLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                activeLine.setAttribute('x1', last.x);
+                activeLine.setAttribute('y1', last.y);
+                activeLine.setAttribute('x2', currentPointerPos.x);
+                activeLine.setAttribute('y2', currentPointerPos.y);
+                activeLine.setAttribute('stroke', 'rgba(34, 211, 238, 0.45)');
+                activeLine.setAttribute('stroke-width', '4');
+                activeLine.setAttribute('stroke-linecap', 'round');
+                linesGroup.appendChild(activeLine);
+            }
+
+            nodeCoords.forEach(node => {
+                const isSelected = patternNodes.includes(node.id);
+                const isStart = patternNodes[0] === node.id;
+
+                if (isSelected) {
+                    const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    ring.setAttribute('cx', node.x);
+                    ring.setAttribute('cy', node.y);
+                    ring.setAttribute('r', '17');
+                    ring.setAttribute('fill', 'rgba(34, 211, 238, 0.16)');
+                    ring.setAttribute('stroke', '#22d3ee');
+                    ring.setAttribute('stroke-width', '1.5');
+                    nodesGroup.appendChild(ring);
+                }
+
+                const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                dot.setAttribute('cx', node.x);
+                dot.setAttribute('cy', node.y);
+                dot.setAttribute('r', isSelected ? '7' : '5.5');
+                dot.setAttribute('fill', isStart ? '#34d399' : (isSelected ? '#22d3ee' : '#64748b'));
+                nodesGroup.appendChild(dot);
+            });
+        }
+
+        window.resetPattern = function() {
+            patternNodes = [];
+            isDrawingPattern = false;
+            currentPointerPos = null;
+            renderPatternSvg();
+            document.getElementById('lock-live-feedback').classList.add('hidden');
+            document.getElementById('pattern-helper-text').textContent = '점 4개 이상을 드래그해서 연결하세요';
+            const finishBtn = document.getElementById('finish-test-btn');
+            finishBtn.disabled = true;
+            finishBtn.innerHTML = '<span>잠금 입력 후 결과 확인</span><i class="fa-solid fa-chart-pie"></i>';
+        };
+
+        function finalizePatternInput() {
+            if (patternNodes.length < 4) {
+                document.getElementById('pattern-helper-text').textContent = `점 ${patternNodes.length}개 연결됨 (최소 4개 이상 연결해야 합니다)`;
+                showToast('패턴은 최소 4개 이상의 점을 연결해야 합니다.');
+                return;
+            }
+            document.getElementById('pattern-helper-text').textContent = `총 ${patternNodes.length}개의 점이 연결되었습니다.`;
+            evaluatePatternSecurity(patternNodes);
+        }
+
+        function evaluatePatternSecurity(nodes) {
+            const len = nodes.length;
+            const seqStr = nodes.join('');
+            const commonPatterns = [
+                '01258', '03678', '0124678', '012345678', '048', '246',
+                '01478', '03458', '25876', '01247', '1478', '0125', '3458'
+            ];
+
+            let turns = 0;
+            let knightMoves = 0;
+            for (let i = 1; i < nodes.length; i++) {
+                const r1 = Math.floor(nodes[i - 1] / 3), c1 = nodes[i - 1] % 3;
+                const r2 = Math.floor(nodes[i] / 3), c2 = nodes[i] % 3;
+                const dr = r2 - r1, dc = c2 - c1;
+
+                if (Math.abs(dr) + Math.abs(dc) === 3 && dr !== 0 && dc !== 0) {
+                    knightMoves++;
+                }
+
+                if (i >= 2) {
+                    const r0 = Math.floor(nodes[i - 2] / 3), c0 = nodes[i - 2] % 3;
+                    const prevDr = r1 - r0, prevDc = c1 - c0;
+                    if (dr !== prevDr || dc !== prevDc) {
+                        turns++;
+                    }
+                }
+            }
+
+            let score = 0;
+            let level = '';
+            let headline = '';
+            let detail = '';
+            let isWeak = false;
+
+            if (len === 4 || commonPatterns.includes(seqStr) || turns <= 1) {
+                score = 4;
+                level = '매우 위험';
+                headline = '단순 직선·기역(ㄱ)·니은(ㄴ) 형태의 뻔한 패턴';
+                detail = '연결 점 개수가 적거나 ㄱ·ㄴ·Z처럼 흔히 쓰는 모양입니다. 화면에 남은 손가락 지문 자국만 봐도 바로 풀립니다.';
+                isWeak = true;
+            } else if (len <= 5 && knightMoves === 0) {
+                score = 9;
+                level = '취약';
+                headline = '점이 5개 이하이고 인접한 점만 순서대로 연결됨';
+                detail = '한 칸씩 차례대로 이동하는 패턴은 타인이 어깨너머로 한 번만 봐도 기억하기 쉽습니다. 건너뛰는 대각선 이동을 섞어보세요.';
+                isWeak = true;
+            } else if (len >= 7 && (knightMoves >= 1 || turns >= 4)) {
+                score = 18;
+                level = '안전 (우수)';
+                headline = '복잡한 방향 전환이 포함된 고강도 패턴!';
+                detail = '7개 이상의 점을 교차·건너뛰며 연결해 추측이 매우 어렵습니다. 화면의 지문 자국만 주기적으로 닦아주면 더욱 안전합니다.';
+                isWeak = false;
+            } else {
+                score = 14;
+                level = '양호';
+                headline = '무난한 패턴이지만 6자리 PIN이 더 안전함';
+                detail = '기본적인 보안은 갖추었으나 패턴 잠금은 화면 지문 자국 노출에 약합니다. 가급적 6자리 이상 숫자 비밀번호 사용을 추천합니다.';
+                isWeak = false;
+            }
+
+            lockEvaluation = {
+                tested: true,
+                modeLabel: `패턴 (${len}개 점)`,
+                score,
+                level,
+                headline,
+                detail,
+                isWeak
+            };
+
+            updateLockLiveFeedback();
+        }
+
+        function updateLockLiveFeedback() {
+            const box = document.getElementById('lock-live-feedback');
+            const badge = document.getElementById('lock-strength-badge');
+            const scorePill = document.getElementById('lock-score-pill');
+            const titleEl = document.getElementById('lock-feedback-title');
+            const descEl = document.getElementById('lock-feedback-desc');
+
+            box.classList.remove('hidden', 'bg-rose-950/40', 'border-rose-500/40', 'bg-emerald-950/40', 'border-emerald-500/40', 'bg-amber-950/40', 'border-amber-500/40');
+
+            if (lockEvaluation.score <= 7) {
+                box.classList.add('bg-rose-950/40', 'border-rose-500/40');
+                badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-rose-500/20 text-rose-300';
+            } else if (lockEvaluation.score <= 14) {
+                box.classList.add('bg-amber-950/40', 'border-amber-500/40');
+                badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300';
+            } else {
+                box.classList.add('bg-emerald-950/40', 'border-emerald-500/40');
+                badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300';
+            }
+
+            badge.textContent = lockEvaluation.level;
+            scorePill.textContent = `${lockEvaluation.score} / 20점`;
+            titleEl.textContent = lockEvaluation.headline;
+            descEl.textContent = lockEvaluation.detail;
+
+            const finishBtn = document.getElementById('finish-test-btn');
+            finishBtn.disabled = false;
+            finishBtn.innerHTML = '<span>종합 보안 결과 확인하기</span><i class="fa-solid fa-chart-pie"></i>';
+        }
+
+        window.skipLockTest = function() {
+            lockEvaluation = {
+                tested: false,
+                modeLabel: '잠금 미사용',
+                score: 0,
+                level: '위험',
+                headline: '화면 잠금을 사용하지 않음',
+                detail: '잠금이 전혀 없어 휴대폰 분실 시 모든 사진, SNS, 개인정보가 즉시 노출됩니다.',
+                isWeak: true
+            };
+            calculateResult();
+        };
+
+        // ==========================================
+        // 6. 최종 점수 채점, 등급 산출 및 클라우드/로컬 저장
+        // ==========================================
+        window.calculateResult = async function() {
+            let rawSurveyScore = 0;
+            const weakItems = [];
+
+            quizData.forEach((q, idx) => {
+                const chosenIdx = userAnswers[idx];
+                const chosenOption = chosenIdx !== null ? q.options[chosenIdx] : { text: '미응답', score: 0 };
+                rawSurveyScore += chosenOption.score;
+
+                if (chosenOption.score < 10) {
+                    weakItems.push({
+                        category: q.category,
+                        question: q.question,
+                        userChoice: chosenOption.text,
+                        score: chosenOption.score,
+                        adviceTitle: q.adviceTitle,
+                        adviceDesc: q.adviceDesc
+                    });
+                }
+            });
+
+            const surveyWeightedScore = Math.round((rawSurveyScore / 100) * 80);
+            const lockScore = lockEvaluation.score;
+            const totalScore = surveyWeightedScore + lockScore;
+
+            let gradeInfo = {};
+            if (totalScore >= 90) {
+                gradeInfo = {
+                    grade: 'S',
+                    title: '철통보안 마스터',
+                    desc: '완벽에 가까운 디지털 보안 습관과 강력한 잠금 설정을 갖추고 있습니다! 지금처럼 보안 수칙을 꾸준히 유지해주세요.',
+                    badgeGradient: 'from-cyan-300 to-emerald-400',
+                    glowColor: 'bg-emerald-500'
+                };
+            } else if (totalScore >= 75) {
+                gradeInfo = {
+                    grade: 'A',
+                    title: '스마트 보안 우등생',
+                    desc: '전반적으로 안전한 스마트폰 습관을 가지고 있습니다. 아래에 표시된 몇 가지 취약점만 보완하면 최고 등급에 도달할 수 있어요!',
+                    badgeGradient: 'from-cyan-300 to-indigo-400',
+                    glowColor: 'bg-cyan-500'
+                };
+            } else if (totalScore >= 55) {
+                gradeInfo = {
+                    grade: 'B',
+                    title: '보안 주의보 단계',
+                    desc: '기본적인 보안은 지키고 있지만 SNS 개인정보 노출이나 잠금 강도에서 빈틈이 보입니다. 개선 가이드를 꼭 확인해보세요.',
+                    badgeGradient: 'from-amber-300 to-orange-400',
+                    glowColor: 'bg-amber-500'
+                };
+            } else if (totalScore >= 35) {
+                gradeInfo = {
+                    grade: 'C',
+                    title: '해킹·유출 위험군',
+                    desc: '개인정보 유출 및 계정 도용 위험이 높은 상태입니다. 비밀번호 강화와 SNS 비공개 설정 등 즉각적인 조치가 필요합니다.',
+                    badgeGradient: 'from-orange-400 to-rose-500',
+                    glowColor: 'bg-orange-500'
+                };
+            } else {
+                gradeInfo = {
+                    grade: 'D',
+                    title: '보안 무방비 상태',
+                    desc: '휴대폰과 SNS가 외부 위협에 거의 무방비로 노출되어 있습니다! 지금 바로 화면 잠금 설정과 계정 보안을 점검하세요.',
+                    badgeGradient: 'from-rose-400 to-red-600',
+                    glowColor: 'bg-rose-600'
+                };
+            }
+
+            lockTestView.classList.add('hidden');
+            quizView.classList.add('hidden');
+            resultView.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            document.getElementById('result-student-name').textContent = studentName || '학생';
+            const gradeBadge = document.getElementById('grade-badge');
+            gradeBadge.textContent = gradeInfo.grade;
+            gradeBadge.className = `text-6xl font-black tracking-tighter bg-gradient-to-br ${gradeInfo.badgeGradient} bg-clip-text text-transparent`;
+
+            document.getElementById('grade-title').textContent = gradeInfo.title;
+            document.getElementById('score-display').textContent = totalScore;
+            document.getElementById('survey-score-display').textContent = surveyWeightedScore;
+            document.getElementById('lock-score-display').textContent = lockScore;
+            document.getElementById('grade-description').textContent = gradeInfo.desc;
+            document.getElementById('grade-glow').className = `absolute -top-20 left-1/2 -translate-x-1/2 w-56 h-56 rounded-full blur-3xl opacity-30 pointer-events-none ${gradeInfo.glowColor}`;
+
+            setTimeout(() => {
+                document.getElementById('score-bar').style.width = `${totalScore}%`;
+            }, 150);
+
+            document.getElementById('result-lock-type-badge').textContent = `${lockEvaluation.modeLabel} (${lockEvaluation.level})`;
+            document.getElementById('result-lock-headline').textContent = lockEvaluation.headline;
+            document.getElementById('result-lock-detail').textContent = lockEvaluation.detail;
+
+            const feedbackList = document.getElementById('feedback-list');
+            const weaknessBadge = document.getElementById('weakness-count-badge');
+            feedbackList.innerHTML = '';
+
+            if (lockEvaluation.isWeak) {
+                weakItems.unshift({
+                    category: '잠금 암호 강도',
+                    question: '휴대폰 잠금 비밀번호/패턴 보안성',
+                    userChoice: `${lockEvaluation.modeLabel} (${lockEvaluation.level})`,
+                    score: Math.round((lockEvaluation.score / 20) * 10),
+                    adviceTitle: lockEvaluation.headline,
+                    adviceDesc: lockEvaluation.detail
+                });
+            }
+
+            weaknessBadge.textContent = `${weakItems.length}개 개선 필요`;
+
+            if (weakItems.length === 0) {
+                feedbackList.innerHTML = `
+                    <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center space-y-1">
+                        <i class="fa-solid fa-circle-check text-2xl text-emerald-400"></i>
+                        <p class="font-bold text-sm text-emerald-300">발견된 주요 보안 취약점이 없습니다!</p>
+                        <p class="text-xs text-slate-400">모든 항목에서 모범적인 보안 수칙을 실천하고 계십니다.</p>
+                    </div>
+                `;
+            } else {
+                weakItems.sort((a, b) => a.score - b.score);
+
+                weakItems.forEach(item => {
+                    const isCritical = item.score <= 3;
+                    const card = document.createElement('div');
+                    card.className = `p-3.5 rounded-2xl border ${
+                        isCritical
+                            ? 'bg-rose-950/30 border-rose-500/30'
+                            : 'bg-amber-950/20 border-amber-500/30'
+                    } space-y-1.5`;
+
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                                isCritical ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300'
+                            }">
+                                ${isCritical ? '위험' : '주의'} • ${item.category}
+                            </span>
+                            <span class="text-[11px] text-slate-400 truncate max-w-[150px]">내 선택: ${item.userChoice}</span>
+                        </div>
+                        <h4 class="font-bold text-xs sm:text-sm text-white">${item.adviceTitle}</h4>
+                        <p class="text-[11px] text-slate-300 leading-relaxed">${item.adviceDesc}</p>
+                    `;
+                    feedbackList.appendChild(card);
+                });
+            }
+
+            const nowStr = new Date().toLocaleString('ko-KR', {
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit'
+            });
+
+            const answerDetails = quizData.map((q, idx) => {
+                const optIdx = userAnswers[idx];
+                const opt = optIdx !== null ? q.options[optIdx] : { text: '미응답', score: 0 };
+                return {
+                    qNum: idx + 1,
+                    category: q.category,
+                    question: q.question,
+                    selectedText: opt.text,
+                    score: opt.score
+                };
+            });
+
+            const currentRecord = {
+                id: Date.now(),
+                timestamp: Date.now(),
+                date: nowStr,
+                name: studentName || '이름없음',
+                grade: gradeInfo.grade,
+                gradeTitle: gradeInfo.title,
+                totalScore,
+                surveyScore: surveyWeightedScore,
+                lockScore,
+                lockType: lockEvaluation.modeLabel,
+                lockLevel: lockEvaluation.level,
+                answers: answerDetails
+            };
+
+            window.latestRecord = currentRecord;
+            saveRecordLocally(currentRecord);
+
+            window.latestResultSummary = `[스마트폰 보안 진단 결과 - ${currentRecord.name}]\n측정일시: ${nowStr}\n보안 등급: ${gradeInfo.grade}등급 (${gradeInfo.title})\n종합 점수: ${totalScore}점 / 100점 (습관 ${surveyWeightedScore}점 + 잠금강도 ${lockScore}점)\n잠금 진단: ${lockEvaluation.modeLabel} (${lockEvaluation.level})\n\n너의 휴대폰 보안 점수는 몇 점일까? 지금 바로 테스트해보세요!`;
+        };
+
+        // ==========================================
+        // 7. 로컬 저장 & 파일/CSV 내보내기
+        // ==========================================
+        function getAllRecords() {
+            try {
+                return JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY)) || [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveRecordLocally(record) {
+            try {
+                const local = getAllRecords();
+                local.unshift(record);
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(local));
+            } catch (e) {
+                console.warn('로컬 저장 스킵:', e);
+            }
+            updateSavedCountBadge();
+        }
+
+        function updateSavedCountBadge() {
+            const count = getAllRecords().length;
+            const badge = document.getElementById('saved-count-badge');
+            if (badge) badge.textContent = count;
+        }
+
+        // 학생 공유 링크 복사
+        window.copyShareLink = function() {
+            const currentUrl = window.location.href;
+            copyTextToClipboard(currentUrl, '테스트 링크가 복사되었습니다! 학생들에게 카톡/문자로 보내주세요.');
+        };
+
+        window.downloadSingleResultFile = function() {
+            const rec = window.latestRecord;
+            if (!rec) return;
+
+            let content = `========================================\n`;
+            content += `   스마트폰 보안 수준 진단 결과 리포트\n`;
+            content += `========================================\n`;
+            content += `• 이름: ${rec.name}\n`;
+            content += `• 진단 일시: ${rec.date}\n`;
+            content += `• 종합 등급: ${rec.grade}등급 (${rec.gradeTitle})\n`;
+            content += `• 종합 점수: ${rec.totalScore}점 / 100점\n`;
+            content += `  - 보안 습관 설문: ${rec.surveyScore}점 / 80점\n`;
+            content += `  - 잠금 암호 강도: ${rec.lockScore}점 / 20점 (${rec.lockType} - ${rec.lockLevel})\n`;
+            content += `----------------------------------------\n`;
+            content += `[문항별 선택 내역]\n\n`;
+
+            rec.answers.forEach(a => {
+                content += `Q${a.qNum}. [${a.category}] ${a.question}\n`;
+                content += `   ▶ 선택 답변: ${a.selectedText} (${a.score}점)\n\n`;
+            });
+
+            content += `========================================\n`;
+            content += `1달 뒤 다시 테스트하여 점수 변화를 비교해보세요!\n`;
+
+            const safeName = rec.name.replace(/[\\/:*?"<>|]/g, '_');
+            const dateTag = new Date().toISOString().slice(0, 10);
+            triggerFileDownload(content, `보안진단_${safeName}_${dateTag}.txt`, 'text/plain;charset=utf-8');
+            showToast('내 컴퓨터(다운로드 폴더)에 결과 파일이 저장되었습니다!');
+        };
+
+        window.exportAllRecordsToCSV = function() {
+            const records = getAllRecords();
+            if (records.length === 0) {
+                showToast('저장된 기록이 없습니다. 먼저 테스트를 진행해주세요.');
+                return;
+            }
+
+            const headers = [
+                '이름', '측정일시', '종합점수(100)', '등급', '습관점수(80)', '잠금점수(20)', '잠금방식 및 강도',
+                ...quizData.map(q => `Q${q.id}_${q.category}`)
+            ];
+
+            const rows = records.map(rec => {
+                const qAnswers = (rec.answers || []).map(a => `"${(a.selectedText || '').replace(/"/g, '""')} (${a.score}점)"`);
+                return [
+                    `"${(rec.name || '').replace(/"/g, '""')}"`,
+                    `"${rec.date || ''}"`,
+                    rec.totalScore,
+                    `"${rec.grade}등급"`,
+                    rec.surveyScore,
+                    rec.lockScore,
+                    `"${rec.lockType} (${rec.lockLevel})"`,
+                    ...qAnswers
+                ].join(',');
+            });
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const dateTag = new Date().toISOString().slice(0, 10);
+            triggerFileDownload(csvContent, `스마트폰_보안진단_전체기록_${dateTag}.csv`, 'text/csv;charset=utf-8;');
+            showToast(`총 ${records.length}건의 기록이 엑셀(CSV) 파일로 저장되었습니다!`);
+        };
+
+        function triggerFileDownload(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        window.openRecordsModal = function() {
+            renderRecordsList();
+            document.getElementById('records-modal').classList.remove('hidden');
+        };
+
+        window.closeRecordsModal = function() {
+            document.getElementById('records-modal').classList.add('hidden');
+            clearConfirmState = false;
+            const clearBtn = document.getElementById('clear-all-btn');
+            if (clearBtn) clearBtn.textContent = '전체 기록 삭제';
+        };
+
+        function renderRecordsList() {
+            const container = document.getElementById('records-list-container');
+            const records = getAllRecords();
+            container.innerHTML = '';
+
+            if (records.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 space-y-2">
+                        <i class="fa-regular fa-folder-open text-3xl text-slate-600"></i>
+                        <p class="text-xs text-slate-400">아직 저장된 테스트 기록이 없습니다.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            records.forEach((rec, index) => {
+                const prevSameStudent = records.slice(index + 1).find(r => r.name === rec.name);
+                let diffBadge = '';
+                if (prevSameStudent) {
+                    const diff = rec.totalScore - prevSameStudent.totalScore;
+                    if (diff > 0) {
+                        diffBadge = `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">▲ +${diff}점 향상</span>`;
+                    } else if (diff < 0) {
+                        diffBadge = `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300">▼ ${diff}점</span>`;
+                    } else {
+                        diffBadge = `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">- 동일</span>`;
+                    }
+                }
+
+                const item = document.createElement('div');
+                item.className = 'p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2';
+                item.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="space-y-1 min-w-0">
+                            <div class="flex items-center space-x-2 flex-wrap gap-y-1">
+                                <span class="font-bold text-sm text-white truncate">${rec.name}</span>
+                                <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-indigo-500/20 text-cyan-300">${rec.grade}등급 (${rec.totalScore}점)</span>
+                                ${diffBadge}
+                            </div>
+                            <div class="text-[11px] text-slate-400">
+                                ${rec.date} • 습관 ${rec.surveyScore}점 / 잠금 ${rec.lockScore}점 (${rec.lockType})
+                            </div>
+                        </div>
+                        <button onclick="deleteSingleRecord(${rec.id})" title="이 기록 삭제" class="w-7 h-7 rounded-xl bg-slate-900 hover:bg-rose-950/60 text-slate-500 hover:text-rose-400 flex items-center justify-center shrink-0 transition-colors">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        window.deleteSingleRecord = function(localId) {
+            const updatedLocal = getAllRecords().filter(r => r.id !== localId);
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updatedLocal));
+            updateSavedCountBadge();
+            renderRecordsList();
+            showToast('선택한 기록이 삭제되었습니다.');
+        };
+
+        let clearConfirmState = false;
+        window.handleClearAllRecords = function() {
+            const btn = document.getElementById('clear-all-btn');
+            if (!clearConfirmState) {
+                clearConfirmState = true;
+                btn.textContent = '정말 모두 삭제할까요? (한 번 더 클릭)';
+                setTimeout(() => {
+                    clearConfirmState = false;
+                    if (btn) btn.textContent = '전체 기록 삭제';
+                }, 3500);
+                return;
+            }
+
+            localStorage.removeItem(LOCAL_STORAGE_KEY);
+            clearConfirmState = false;
+            btn.textContent = '전체 기록 삭제';
+            updateSavedCountBadge();
+            renderRecordsList();
+            showToast('모든 누적 기록이 초기화되었습니다.');
+        };
+
+        function copyTextToClipboard(text, successMessage) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+
+            try {
+                document.execCommand('copy');
+                showToast(successMessage);
+            } catch (err) {
+                showToast('복사에 실패했습니다. 직접 주소를 복사해주세요.');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        window.copyResult = function() {
+            if (!window.latestResultSummary) return;
+            copyTextToClipboard(window.latestResultSummary, '진단 결과가 복사되었습니다! 카톡이나 SNS에 붙여넣어 보세요.');
+        };
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2800);
+        }
+
+        window.resetQuiz = function() {
+            quizView.classList.add('hidden');
+            lockTestView.classList.add('hidden');
+            resultView.classList.add('hidden');
+            restartHeaderBtn.classList.add('hidden');
+            introView.classList.remove('hidden');
+            document.getElementById('score-bar').style.width = '0%';
+            document.getElementById('student-name-input').value = '';
+            resetLockState();
+        };
+    </script>
+</body>
+</html>
