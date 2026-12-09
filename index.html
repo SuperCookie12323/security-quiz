@@ -10,6 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Supabase CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         body {
             font-family: 'Inter', 'Noto Sans KR', sans-serif;
@@ -603,15 +605,72 @@
         ];
 
         // ==========================================
-        // 2. 저장소 설정 (GitHub Pages 단독 실행 최적화)
+        // 2. Supabase 클라우드 & 로컬 저장소 설정
         // ==========================================
+        const SUPABASE_URL = "https://wjkwdsopttuibaqhqtth.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_KklKPQDko51Y4aFxKfn1fg_F7TAKN1x";
+        const STORE_KEY = "security_quiz_records_v1";
         const LOCAL_STORAGE_KEY = 'cyberguard_student_records_v2';
+
+        let supabaseClient = null;
+        try {
+            if (window.supabase && SUPABASE_URL.startsWith("http")) {
+                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+            }
+        } catch (e) {
+            console.warn("Supabase 초기화 대기:", e);
+        }
+
+        let cloudRecords = [];
+        let isAdminMode = false;
 
         function checkAdminMode() {
             const params = new URLSearchParams(window.location.search);
             if (params.get('admin') === '1') {
+                isAdminMode = true;
                 const adminBtn = document.getElementById('admin-records-btn');
                 if (adminBtn) adminBtn.classList.remove('hidden');
+            }
+        }
+
+        async function fetchCloudRecords() {
+            if (!supabaseClient) return getAllLocalRecords();
+            try {
+                const { data, error } = await supabaseClient
+                    .from('council_store')
+                    .select('value')
+                    .eq('key', STORE_KEY)
+                    .maybeSingle();
+
+                if (!error && data && Array.isArray(data.value)) {
+                    cloudRecords = data.value;
+                    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(cloudRecords));
+                    updateSavedCountBadge();
+                    if (!document.getElementById('records-modal').classList.contains('hidden')) {
+                        renderRecordsList();
+                    }
+                    return cloudRecords;
+                }
+            } catch (e) {
+                console.warn("클라우드 조회 중 오류:", e);
+            }
+            return getAllLocalRecords();
+        }
+
+        async function pushRecordToCloud(newRecord) {
+            saveRecordLocally(newRecord);
+            if (!supabaseClient) return;
+            try {
+                const latestList = await fetchCloudRecords();
+                const merged = [newRecord, ...latestList.filter(r => r.id !== newRecord.id)];
+                cloudRecords = merged;
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(merged));
+                await supabaseClient
+                    .from('council_store')
+                    .upsert({ key: STORE_KEY, value: merged });
+                updateSavedCountBadge();
+            } catch (e) {
+                console.warn("클라우드 저장 중 오류:", e);
             }
         }
 
@@ -644,9 +703,14 @@
         const resultView = document.getElementById('result-view');
         const restartHeaderBtn = document.getElementById('restart-header-btn');
 
-        window.addEventListener('DOMContentLoaded', () => {
+        window.addEventListener('DOMContentLoaded', async () => {
             checkAdminMode();
             updateSavedCountBadge();
+            if (isAdminMode) {
+                await fetchCloudRecords();
+                // 관리자 화면일 때 10초마다 자동 새로고침
+                setInterval(fetchCloudRecords, 10000);
+            }
         });
 
         window.startQuiz = function() {
@@ -1484,15 +1548,15 @@
             };
 
             window.latestRecord = currentRecord;
-            saveRecordLocally(currentRecord);
+            await pushRecordToCloud(currentRecord);
 
             window.latestResultSummary = `[스마트폰 보안 진단 결과 - ${currentRecord.name}]\n측정일시: ${nowStr}\n보안 등급: ${gradeInfo.grade}등급 (${gradeInfo.title})\n종합 점수: ${totalScore}점 / 100점 (습관 ${surveyWeightedScore}점 + 잠금강도 ${lockScore}점)\n잠금 진단: ${lockEvaluation.modeLabel} (${lockEvaluation.level})\n\n너의 휴대폰 보안 점수는 몇 점일까? 지금 바로 테스트해보세요!`;
         };
 
         // ==========================================
-        // 7. 로컬 저장 & 파일/CSV 내보내기
+        // 7. 로컬/클라우드 저장 & 파일/CSV 내보내기
         // ==========================================
-        function getAllRecords() {
+        function getAllLocalRecords() {
             try {
                 return JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY)) || [];
             } catch (e) {
@@ -1500,9 +1564,13 @@
             }
         }
 
+        function getAllRecords() {
+            return cloudRecords.length > 0 ? cloudRecords : getAllLocalRecords();
+        }
+
         function saveRecordLocally(record) {
             try {
-                const local = getAllRecords();
+                const local = getAllLocalRecords();
                 local.unshift(record);
                 localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(local));
             } catch (e) {
@@ -1596,10 +1664,10 @@
             document.body.removeChild(link);
             URL.revokeObjectURL(url);
         }
-
-        window.openRecordsModal = function() {
-            renderRecordsList();
+        window.openRecordsModal = async function() {
             document.getElementById('records-modal').classList.remove('hidden');
+            await fetchCloudRecords();
+            renderRecordsList();
         };
 
         window.closeRecordsModal = function() {
@@ -1661,16 +1729,20 @@
             });
         }
 
-        window.deleteSingleRecord = function(localId) {
+        window.deleteSingleRecord = async function(localId) {
             const updatedLocal = getAllRecords().filter(r => r.id !== localId);
+            cloudRecords = updatedLocal;
             localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updatedLocal));
+            if (supabaseClient) {
+                await supabaseClient.from('council_store').upsert({ key: STORE_KEY, value: updatedLocal });
+            }
             updateSavedCountBadge();
             renderRecordsList();
             showToast('선택한 기록이 삭제되었습니다.');
         };
 
         let clearConfirmState = false;
-        window.handleClearAllRecords = function() {
+        window.handleClearAllRecords = async function() {
             const btn = document.getElementById('clear-all-btn');
             if (!clearConfirmState) {
                 clearConfirmState = true;
@@ -1682,7 +1754,11 @@
                 return;
             }
 
+            cloudRecords = [];
             localStorage.removeItem(LOCAL_STORAGE_KEY);
+            if (supabaseClient) {
+                await supabaseClient.from('council_store').upsert({ key: STORE_KEY, value: [] });
+            }
             clearConfirmState = false;
             btn.textContent = '전체 기록 삭제';
             updateSavedCountBadge();
