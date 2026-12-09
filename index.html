@@ -143,12 +143,6 @@
                     </div>
                     <span><strong>실전 잠금 테스트</strong> (생일 대조 · PIN/패턴 20점)</span>
                 </div>
-                <div class="flex items-center space-x-3 text-xs sm:text-sm text-slate-300">
-                    <div class="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center text-indigo-400 shrink-0">
-                        <i class="fa-solid fa-file-shield text-xs"></i>
-                    </div>
-                    <span><strong>맞춤형 보안 리포트</strong> (등급 산출 및 결과 파일 저장)</span>
-                </div>
             </div>
 
             <div class="space-y-2.5">
@@ -220,7 +214,7 @@
                 <div class="space-y-1">
                     <h2 class="text-base sm:text-lg font-extrabold text-white">내 휴대폰 잠금 방식을 테스트해보세요</h2>
                     <p class="text-[11px] sm:text-xs text-slate-400 leading-relaxed">
-                        실제 쓰는 방식과 비슷하게 입력해 보세요. <span class="text-cyan-400 font-medium">(비밀번호 원본은 절대 저장되지 않습니다)</span>
+                        실제 쓰는 방식과 비슷하게 입력하면 <span class="text-cyan-400 font-medium">입력 즉시 최종 결과로 이동합니다. (1회만 입력 가능)</span>
                     </p>
                 </div>
 
@@ -293,31 +287,15 @@
                         </svg>
                     </div>
                 </div>
-
-                <!-- 실시간 채점 피드백 카드 -->
-                <div id="lock-live-feedback" class="hidden rounded-2xl p-3.5 border transition-all space-y-1.5">
-                    <div class="flex items-center justify-between">
-                        <span id="lock-strength-badge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-md">보안 강도</span>
-                        <span id="lock-score-pill" class="text-xs font-bold text-white">0 / 20점</span>
-                    </div>
-                    <p id="lock-feedback-title" class="text-xs sm:text-sm font-bold text-white"></p>
-                    <p id="lock-feedback-desc" class="text-[11px] text-slate-300 leading-relaxed"></p>
-                </div>
             </div>
 
-            <!-- 하단 완료 버튼 -->
+            <!-- 하단 안내 및 미사용 선택 -->
             <div class="flex items-center justify-between gap-2.5">
-                <button type="button" onclick="backToLastQuestion()" class="px-4 py-3.5 rounded-2xl text-xs font-semibold text-slate-300 hover:text-white bg-slate-900 border border-slate-800 shrink-0">
-                    <i class="fa-solid fa-chevron-left mr-1"></i>설문으로
+                <button type="button" onclick="backToLastQuestion()" class="px-4 py-3 rounded-2xl text-xs font-semibold text-slate-300 hover:text-white bg-slate-900 border border-slate-800 shrink-0">
+                    <i class="fa-solid fa-chevron-left mr-1"></i>이전 설문으로
                 </button>
-                <button type="button" id="finish-test-btn" onclick="calculateResult()" disabled class="flex-grow py-3.5 px-5 rounded-2xl bg-gradient-to-r from-indigo-600 to-cyan-600 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 text-white font-bold text-sm shadow-lg transition-all flex items-center justify-center space-x-2">
-                    <span>잠금 입력 후 결과 확인</span>
-                    <i class="fa-solid fa-chart-pie"></i>
-                </button>
-            </div>
-            <div class="text-center">
-                <button type="button" onclick="skipLockTest()" class="text-[11px] text-slate-500 hover:text-slate-300 underline">
-                    잠금을 전혀 사용하지 않음 (0점 처리 후 결과 보기)
+                <button type="button" onclick="skipLockTest()" class="text-[11px] text-slate-400 hover:text-slate-200 underline py-2 px-3">
+                    잠금을 전혀 사용하지 않음 (0점 처리)
                 </button>
             </div>
         </section>
@@ -373,7 +351,8 @@
                     </h3>
                     <span id="result-lock-type-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">6자리 PIN</span>
                 </div>
-                <div id="result-lock-box" class="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-1">
+                <div id="result-lock-box" class="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-1.5">
+                    <div id="result-lock-input-meta" class="text-[11px] text-cyan-300 font-semibold bg-slate-900/90 px-2.5 py-1.5 rounded-xl border border-slate-800"></div>
                     <div id="result-lock-headline" class="font-bold text-xs sm:text-sm text-white"></div>
                     <p id="result-lock-detail" class="text-[11px] text-slate-400 leading-relaxed"></p>
                 </div>
@@ -394,16 +373,10 @@
 
             <!-- 하단 액션 버튼들 -->
             <div class="space-y-2.5 pt-1">
-                <div class="grid grid-cols-2 gap-2.5">
-                    <button onclick="downloadSingleResultFile()" class="py-3.5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] transition-all font-bold text-xs sm:text-sm text-white shadow-lg shadow-emerald-600/20 flex items-center justify-center space-x-1.5">
-                        <i class="fa-solid fa-download"></i>
-                        <span>내 컴퓨터에 저장</span>
-                    </button>
-                    <button onclick="copyResult()" class="py-3.5 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-[0.98] transition-all font-bold text-xs sm:text-sm text-white border border-slate-700 flex items-center justify-center space-x-1.5">
-                        <i class="fa-solid fa-copy text-cyan-400"></i>
-                        <span>결과 복사하기</span>
-                    </button>
-                </div>
+                <button onclick="copyResult()" class="w-full py-3.5 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-[0.98] transition-all font-bold text-sm text-white border border-slate-700 flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-copy text-cyan-400"></i>
+                    <span>결과 복사하기</span>
+                </button>
                 <button onclick="resetQuiz()" class="w-full py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] transition-all font-bold text-sm text-white shadow-lg shadow-indigo-600/25 flex items-center justify-center space-x-2">
                     <i class="fa-solid fa-rotate-right"></i>
                     <span>처음으로 돌아가기</span>
@@ -413,17 +386,17 @@
 
     </main>
 
-    <!-- 저장된 학생 기록 관리 & CSV 내보내기 모달 (관리자 모드 전용) -->
+    <!-- 저장된 학생 기록 관리 & 상세 열람 모달 (관리자 모드 전용) -->
     <div id="records-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-lg max-h-[88dvh] flex flex-col shadow-2xl overflow-hidden animate-fade-in">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-2xl max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden animate-fade-in">
             <!-- 모달 헤더 -->
             <div class="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between gap-2">
                 <div>
                     <h3 class="font-bold text-base text-white flex items-center space-x-2">
                         <i class="fa-solid fa-users-viewfinder text-cyan-400"></i>
-                        <span>저장된 진단 기록함</span>
+                        <span>학생별 진단 기록 & 상세 응답 현황</span>
                     </h3>
-                    <p class="text-[11px] text-slate-400 mt-0.5">이 기기에 누적된 진단 결과를 엑셀(CSV)로 내려받을 수 있습니다.</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">생년월일, 입력한 잠금 번호/패턴, 문항별 답변을 바로 확인할 수 있습니다.</p>
                 </div>
                 <button onclick="closeRecordsModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center shrink-0">
                     <i class="fa-solid fa-xmark"></i>
@@ -431,16 +404,16 @@
             </div>
 
             <!-- 모달 본문 (기록 리스트) -->
-            <div id="records-list-container" class="p-4 overflow-y-auto space-y-2.5 flex-grow"></div>
+            <div id="records-list-container" class="p-4 overflow-y-auto space-y-3 flex-grow"></div>
 
             <!-- 모달 푸터 -->
             <div class="p-4 border-t border-slate-800 bg-slate-950/70 space-y-2">
-                <button onclick="exportAllRecordsToCSV()" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-lg flex items-center justify-center space-x-2">
+                <button onclick="exportAllRecordsToCSV()" class="w-full py-2.5 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 font-bold text-xs flex items-center justify-center space-x-2">
                     <i class="fa-solid fa-file-excel text-sm"></i>
-                    <span>전체 기록 엑셀(CSV)로 컴퓨터에 저장</span>
+                    <span>엑셀(CSV) 파일로도 백업 저장하기</span>
                 </button>
                 <div class="flex justify-between items-center px-1 pt-0.5">
-                    <span class="text-[11px] text-slate-500">1달 뒤 재검사 후 CSV로 비교해보세요!</span>
+                    <span class="text-[11px] text-slate-500">1달 뒤 재검사 시 같은 이름이면 점수 변화가 자동 비교됩니다.</span>
                     <button id="clear-all-btn" onclick="handleClearAllRecords()" class="text-[11px] text-rose-400 hover:text-rose-300 underline">
                         전체 기록 삭제
                     </button>
@@ -687,9 +660,12 @@
         let patternNodes = [];
         let isDrawingPattern = false;
         let currentPointerPos = null;
+        let isLockSubmitted = false;
         let lockEvaluation = {
             tested: false,
             modeLabel: '잠금 미사용',
+            rawLockInput: '없음',
+            birthdate: '미입력',
             score: 0,
             level: '위험',
             headline: '화면 잠금을 사용하지 않음',
@@ -818,6 +794,7 @@
             lockMode = 'pin4';
             currentPin = '';
             studentBirthdate = '';
+            isLockSubmitted = false;
             const birthInput = document.getElementById('birthdate-input');
             if (birthInput) birthInput.value = '';
             patternNodes = [];
@@ -826,6 +803,8 @@
             lockEvaluation = {
                 tested: false,
                 modeLabel: '잠금 미사용',
+                rawLockInput: '없음',
+                birthdate: '미입력',
                 score: 0,
                 level: '위험',
                 headline: '화면 잠금을 사용하지 않음',
@@ -837,19 +816,17 @@
         window.handleBirthdateChange = function(inputEl) {
             inputEl.value = inputEl.value.replace(/[^0-9]/g, '');
             studentBirthdate = inputEl.value;
-            const targetLen = lockMode === 'pin4' ? 4 : 6;
-            if ((lockMode === 'pin4' || lockMode === 'pin6') && currentPin.length === targetLen) {
-                evaluatePinSecurity(currentPin, targetLen);
-            }
         };
 
         function openLockTest() {
+            if (isLockSubmitted) return;
             quizView.classList.add('hidden');
             lockTestView.classList.remove('hidden');
             switchLockMode(lockMode);
         }
 
         window.backToLastQuestion = function() {
+            if (isLockSubmitted) return;
             lockTestView.classList.add('hidden');
             quizView.classList.remove('hidden');
             currentIdx = quizData.length - 1;
@@ -857,6 +834,7 @@
         };
 
         window.switchLockMode = function(mode) {
+            if (isLockSubmitted) return;
             lockMode = mode;
             currentPin = '';
             patternNodes = [];
@@ -872,21 +850,16 @@
                 }
             });
 
-            document.getElementById('lock-live-feedback').classList.add('hidden');
-            const finishBtn = document.getElementById('finish-test-btn');
-            finishBtn.disabled = true;
-            finishBtn.innerHTML = '<span>잠금 입력 후 결과 확인</span><i class="fa-solid fa-chart-pie"></i>';
-
             if (mode === 'pin4' || mode === 'pin6') {
                 document.getElementById('pin-input-area').classList.remove('hidden');
                 document.getElementById('pattern-input-area').classList.add('hidden');
                 const targetLen = mode === 'pin4' ? 4 : 6;
-                document.getElementById('pin-helper-text').textContent = `숫자 ${targetLen}자리를 입력하세요`;
+                document.getElementById('pin-helper-text').textContent = `숫자 ${targetLen}자리를 입력하면 즉시 결과가 표시됩니다`;
                 renderPinDots();
             } else {
                 document.getElementById('pin-input-area').classList.add('hidden');
                 document.getElementById('pattern-input-area').classList.remove('hidden');
-                document.getElementById('pattern-helper-text').textContent = '점 4개 이상을 드래그해서 연결하세요';
+                document.getElementById('pattern-helper-text').textContent = '점 4개 이상을 연결하고 손을 떼면 즉시 결과가 표시됩니다';
                 initPatternPad();
             }
         };
@@ -908,38 +881,34 @@
         }
 
         window.pressPinKey = function(digit) {
+            if (isLockSubmitted) return;
             const targetLen = lockMode === 'pin4' ? 4 : 6;
-            if (currentPin.length >= targetLen) {
-                currentPin = '';
-                document.getElementById('lock-live-feedback').classList.add('hidden');
-                document.getElementById('finish-test-btn').disabled = true;
-            }
+            if (currentPin.length >= targetLen) return;
+
             currentPin += digit;
             renderPinDots();
 
             if (currentPin.length === targetLen) {
+                isLockSubmitted = true;
                 evaluatePinSecurity(currentPin, targetLen);
+                setTimeout(() => {
+                    calculateResult();
+                }, 180);
             }
         };
 
         window.backspacePinKey = function() {
+            if (isLockSubmitted) return;
             if (currentPin.length > 0) {
                 currentPin = currentPin.slice(0, -1);
                 renderPinDots();
-                document.getElementById('lock-live-feedback').classList.add('hidden');
-                const finishBtn = document.getElementById('finish-test-btn');
-                finishBtn.disabled = true;
-                finishBtn.innerHTML = '<span>잠금 입력 후 결과 확인</span><i class="fa-solid fa-chart-pie"></i>';
             }
         };
 
         window.clearPinInput = function() {
+            if (isLockSubmitted) return;
             currentPin = '';
             renderPinDots();
-            document.getElementById('lock-live-feedback').classList.add('hidden');
-            const finishBtn = document.getElementById('finish-test-btn');
-            finishBtn.disabled = true;
-            finishBtn.innerHTML = '<span>잠금 입력 후 결과 확인</span><i class="fa-solid fa-chart-pie"></i>';
         };
 
         function evaluatePinSecurity(pin, length) {
@@ -1027,14 +996,14 @@
             lockEvaluation = {
                 tested: true,
                 modeLabel: `${length}자리 PIN`,
+                rawLockInput: pin,
+                birthdate: studentBirthdate ? studentBirthdate : '미입력',
                 score,
                 level,
                 headline,
                 detail,
                 isWeak
             };
-
-            updateLockLiveFeedback();
         }
 
         function checkBirthdateSimilarity(pin, birth) {
@@ -1106,23 +1075,20 @@
 
             const wrapper = document.getElementById('pattern-pad-wrapper');
             wrapper.onpointerdown = (e) => {
+                if (isLockSubmitted) return;
                 e.preventDefault();
                 wrapper.setPointerCapture(e.pointerId);
                 patternNodes = [];
                 isDrawingPattern = true;
-                document.getElementById('lock-live-feedback').classList.add('hidden');
-                const finishBtn = document.getElementById('finish-test-btn');
-                finishBtn.disabled = true;
-                finishBtn.innerHTML = '<span>잠금 입력 후 결과 확인</span><i class="fa-solid fa-chart-pie"></i>';
                 handlePatternPointerMove(e);
             };
             wrapper.onpointermove = (e) => {
-                if (!isDrawingPattern) return;
+                if (!isDrawingPattern || isLockSubmitted) return;
                 e.preventDefault();
                 handlePatternPointerMove(e);
             };
             wrapper.onpointerup = (e) => {
-                if (!isDrawingPattern) return;
+                if (!isDrawingPattern || isLockSubmitted) return;
                 isDrawingPattern = false;
                 currentPointerPos = null;
                 renderPatternSvg();
@@ -1229,30 +1195,33 @@
         }
 
         window.resetPattern = function() {
+            if (isLockSubmitted) return;
             patternNodes = [];
             isDrawingPattern = false;
             currentPointerPos = null;
             renderPatternSvg();
-            document.getElementById('lock-live-feedback').classList.add('hidden');
-            document.getElementById('pattern-helper-text').textContent = '점 4개 이상을 드래그해서 연결하세요';
-            const finishBtn = document.getElementById('finish-test-btn');
-            finishBtn.disabled = true;
-            finishBtn.innerHTML = '<span>잠금 입력 후 결과 확인</span><i class="fa-solid fa-chart-pie"></i>';
+            document.getElementById('pattern-helper-text').textContent = '점 4개 이상을 연결하고 손을 떼면 즉시 결과가 표시됩니다';
         };
 
         function finalizePatternInput() {
             if (patternNodes.length < 4) {
                 document.getElementById('pattern-helper-text').textContent = `점 ${patternNodes.length}개 연결됨 (최소 4개 이상 연결해야 합니다)`;
                 showToast('패턴은 최소 4개 이상의 점을 연결해야 합니다.');
+                patternNodes = [];
+                renderPatternSvg();
                 return;
             }
-            document.getElementById('pattern-helper-text').textContent = `총 ${patternNodes.length}개의 점이 연결되었습니다.`;
+            isLockSubmitted = true;
             evaluatePatternSecurity(patternNodes);
+            setTimeout(() => {
+                calculateResult();
+            }, 180);
         }
 
         function evaluatePatternSecurity(nodes) {
             const len = nodes.length;
             const seqStr = nodes.join('');
+            const humanPatternStr = nodes.map(n => n + 1).join('→');
             const commonPatterns = [
                 '01258', '03678', '0124678', '012345678', '048', '246',
                 '01478', '03458', '25876', '01247', '1478', '0125', '3458'
@@ -1313,50 +1282,24 @@
             lockEvaluation = {
                 tested: true,
                 modeLabel: `패턴 (${len}개 점)`,
+                rawLockInput: `점 순서: ${humanPatternStr}`,
+                birthdate: studentBirthdate ? studentBirthdate : '미입력',
                 score,
                 level,
                 headline,
                 detail,
                 isWeak
             };
-
-            updateLockLiveFeedback();
-        }
-
-        function updateLockLiveFeedback() {
-            const box = document.getElementById('lock-live-feedback');
-            const badge = document.getElementById('lock-strength-badge');
-            const scorePill = document.getElementById('lock-score-pill');
-            const titleEl = document.getElementById('lock-feedback-title');
-            const descEl = document.getElementById('lock-feedback-desc');
-
-            box.classList.remove('hidden', 'bg-rose-950/40', 'border-rose-500/40', 'bg-emerald-950/40', 'border-emerald-500/40', 'bg-amber-950/40', 'border-amber-500/40');
-
-            if (lockEvaluation.score <= 7) {
-                box.classList.add('bg-rose-950/40', 'border-rose-500/40');
-                badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-rose-500/20 text-rose-300';
-            } else if (lockEvaluation.score <= 14) {
-                box.classList.add('bg-amber-950/40', 'border-amber-500/40');
-                badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300';
-            } else {
-                box.classList.add('bg-emerald-950/40', 'border-emerald-500/40');
-                badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300';
-            }
-
-            badge.textContent = lockEvaluation.level;
-            scorePill.textContent = `${lockEvaluation.score} / 20점`;
-            titleEl.textContent = lockEvaluation.headline;
-            descEl.textContent = lockEvaluation.detail;
-
-            const finishBtn = document.getElementById('finish-test-btn');
-            finishBtn.disabled = false;
-            finishBtn.innerHTML = '<span>종합 보안 결과 확인하기</span><i class="fa-solid fa-chart-pie"></i>';
         }
 
         window.skipLockTest = function() {
+            if (isLockSubmitted) return;
+            isLockSubmitted = true;
             lockEvaluation = {
                 tested: false,
                 modeLabel: '잠금 미사용',
+                rawLockInput: '잠금 없음',
+                birthdate: studentBirthdate ? studentBirthdate : '미입력',
                 score: 0,
                 level: '위험',
                 headline: '화면 잠금을 사용하지 않음',
@@ -1370,6 +1313,9 @@
         // 6. 최종 점수 채점, 등급 산출 및 클라우드/로컬 저장
         // ==========================================
         window.calculateResult = async function() {
+            if (window.hasCalculatedCurrentSession) return;
+            window.hasCalculatedCurrentSession = true;
+
             let rawSurveyScore = 0;
             const weakItems = [];
 
@@ -1459,6 +1405,7 @@
             }, 150);
 
             document.getElementById('result-lock-type-badge').textContent = `${lockEvaluation.modeLabel} (${lockEvaluation.level})`;
+            document.getElementById('result-lock-input-meta').textContent = `생년월일: ${lockEvaluation.birthdate}  |  입력한 잠금: ${lockEvaluation.rawLockInput}`;
             document.getElementById('result-lock-headline').textContent = lockEvaluation.headline;
             document.getElementById('result-lock-detail').textContent = lockEvaluation.detail;
 
@@ -1537,6 +1484,8 @@
                 timestamp: Date.now(),
                 date: nowStr,
                 name: studentName || '이름없음',
+                birthdate: lockEvaluation.birthdate,
+                rawLockInput: lockEvaluation.rawLockInput,
                 grade: gradeInfo.grade,
                 gradeTitle: gradeInfo.title,
                 totalScore,
@@ -1550,11 +1499,11 @@
             window.latestRecord = currentRecord;
             await pushRecordToCloud(currentRecord);
 
-            window.latestResultSummary = `[스마트폰 보안 진단 결과 - ${currentRecord.name}]\n측정일시: ${nowStr}\n보안 등급: ${gradeInfo.grade}등급 (${gradeInfo.title})\n종합 점수: ${totalScore}점 / 100점 (습관 ${surveyWeightedScore}점 + 잠금강도 ${lockScore}점)\n잠금 진단: ${lockEvaluation.modeLabel} (${lockEvaluation.level})\n\n너의 휴대폰 보안 점수는 몇 점일까? 지금 바로 테스트해보세요!`;
+            window.latestResultSummary = `[스마트폰 보안 진단 결과 - ${currentRecord.name}]\n측정일시: ${nowStr}\n보안 등급: ${gradeInfo.grade}등급 (${gradeInfo.title})\n종합 점수: ${totalScore}점 / 100점 (습관 ${surveyWeightedScore}점 + 잠금강도 ${lockScore}점)\n생년월일: ${currentRecord.birthdate} / 입력 잠금: ${currentRecord.rawLockInput} (${lockEvaluation.modeLabel})`;
         };
 
         // ==========================================
-        // 7. 로컬/클라우드 저장 & 파일/CSV 내보내기
+        // 7. 로컬/클라우드 저장 & 관리자 상세 열람/CSV 내보내기
         // ==========================================
         function getAllLocalRecords() {
             try {
@@ -1591,36 +1540,6 @@
             copyTextToClipboard(currentUrl, '테스트 링크가 복사되었습니다! 학생들에게 카톡/문자로 보내주세요.');
         };
 
-        window.downloadSingleResultFile = function() {
-            const rec = window.latestRecord;
-            if (!rec) return;
-
-            let content = `========================================\n`;
-            content += `   스마트폰 보안 수준 진단 결과 리포트\n`;
-            content += `========================================\n`;
-            content += `• 이름: ${rec.name}\n`;
-            content += `• 진단 일시: ${rec.date}\n`;
-            content += `• 종합 등급: ${rec.grade}등급 (${rec.gradeTitle})\n`;
-            content += `• 종합 점수: ${rec.totalScore}점 / 100점\n`;
-            content += `  - 보안 습관 설문: ${rec.surveyScore}점 / 80점\n`;
-            content += `  - 잠금 암호 강도: ${rec.lockScore}점 / 20점 (${rec.lockType} - ${rec.lockLevel})\n`;
-            content += `----------------------------------------\n`;
-            content += `[문항별 선택 내역]\n\n`;
-
-            rec.answers.forEach(a => {
-                content += `Q${a.qNum}. [${a.category}] ${a.question}\n`;
-                content += `   ▶ 선택 답변: ${a.selectedText} (${a.score}점)\n\n`;
-            });
-
-            content += `========================================\n`;
-            content += `1달 뒤 다시 테스트하여 점수 변화를 비교해보세요!\n`;
-
-            const safeName = rec.name.replace(/[\\/:*?"<>|]/g, '_');
-            const dateTag = new Date().toISOString().slice(0, 10);
-            triggerFileDownload(content, `보안진단_${safeName}_${dateTag}.txt`, 'text/plain;charset=utf-8');
-            showToast('내 컴퓨터(다운로드 폴더)에 결과 파일이 저장되었습니다!');
-        };
-
         window.exportAllRecordsToCSV = function() {
             const records = getAllRecords();
             if (records.length === 0) {
@@ -1629,7 +1548,7 @@
             }
 
             const headers = [
-                '이름', '측정일시', '종합점수(100)', '등급', '습관점수(80)', '잠금점수(20)', '잠금방식 및 강도',
+                '이름', '측정일시', '생년월일', '입력한 잠금번호/패턴', '종합점수(100)', '등급', '습관점수(80)', '잠금점수(20)', '잠금방식 및 강도',
                 ...quizData.map(q => `Q${q.id}_${q.category}`)
             ];
 
@@ -1638,6 +1557,8 @@
                 return [
                     `"${(rec.name || '').replace(/"/g, '""')}"`,
                     `"${rec.date || ''}"`,
+                    `"${rec.birthdate || '미입력'}"`,
+                    `"${(rec.rawLockInput || '-').replace(/"/g, '""')}"`,
                     rec.totalScore,
                     `"${rec.grade}등급"`,
                     rec.surveyScore,
@@ -1707,7 +1628,15 @@
                 }
 
                 const item = document.createElement('div');
-                item.className = 'p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2';
+                item.className = 'p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2.5';
+
+                const answersHtml = (rec.answers || []).map(a => `
+                    <div class="flex items-start justify-between gap-2 py-1.5 border-b border-slate-800/70 last:border-b-0 text-[11px]">
+                        <span class="text-slate-400 shrink-0 font-semibold">Q${a.qNum}. ${a.category}</span>
+                        <span class="text-slate-200 text-right">${a.selectedText} <strong class="${a.score === 10 ? 'text-emerald-400' : (a.score <= 3 ? 'text-rose-400' : 'text-amber-300')}">(${a.score}점)</strong></span>
+                    </div>
+                `).join('');
+
                 item.innerHTML = `
                     <div class="flex items-start justify-between gap-2">
                         <div class="space-y-1 min-w-0">
@@ -1717,17 +1646,40 @@
                                 ${diffBadge}
                             </div>
                             <div class="text-[11px] text-slate-400">
-                                ${rec.date} • 습관 ${rec.surveyScore}점 / 잠금 ${rec.lockScore}점 (${rec.lockType})
+                                ${rec.date} • 습관 ${rec.surveyScore}점 / 잠금 ${rec.lockScore}점
+                            </div>
+                            <div class="flex flex-wrap gap-1.5 pt-1">
+                                <span class="text-[11px] px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-amber-300">
+                                    <i class="fa-solid fa-cake-candles mr-1"></i>생년월일: <strong>${rec.birthdate || '미입력'}</strong>
+                                </span>
+                                <span class="text-[11px] px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300">
+                                    <i class="fa-solid fa-key mr-1"></i>${rec.lockType}: <strong>${rec.rawLockInput || '-'}</strong>
+                                </span>
                             </div>
                         </div>
-                        <button onclick="deleteSingleRecord(${rec.id})" title="이 기록 삭제" class="w-7 h-7 rounded-xl bg-slate-900 hover:bg-rose-950/60 text-slate-500 hover:text-rose-400 flex items-center justify-center shrink-0 transition-colors">
-                            <i class="fa-solid fa-trash-can text-xs"></i>
-                        </button>
+                        <div class="flex items-center space-x-1.5 shrink-0">
+                            <button onclick="toggleRecordDetail(${rec.id})" class="px-2.5 h-7 rounded-xl bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-cyan-300 border border-slate-700 transition-colors">
+                                상세답변
+                            </button>
+                            <button onclick="deleteSingleRecord(${rec.id})" title="이 기록 삭제" class="w-7 h-7 rounded-xl bg-slate-900 hover:bg-rose-950/60 text-slate-500 hover:text-rose-400 flex items-center justify-center transition-colors">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="rec-detail-${rec.id}" class="hidden pt-2 border-t border-slate-800 bg-slate-900/60 rounded-xl px-3 py-2">
+                        ${answersHtml || '<p class="text-[11px] text-slate-500">상세 문항 기록이 없습니다.</p>'}
                     </div>
                 `;
                 container.appendChild(item);
             });
         }
+
+        window.toggleRecordDetail = function(recId) {
+            const detailBox = document.getElementById(`rec-detail-${recId}`);
+            if (detailBox) {
+                detailBox.classList.toggle('hidden');
+            }
+        };
 
         window.deleteSingleRecord = async function(localId) {
             const updatedLocal = getAllRecords().filter(r => r.id !== localId);
@@ -1810,6 +1762,7 @@
             introView.classList.remove('hidden');
             document.getElementById('score-bar').style.width = '0%';
             document.getElementById('student-name-input').value = '';
+            window.hasCalculatedCurrentSession = false;
             resetLockState();
         };
     </script>
